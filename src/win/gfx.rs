@@ -70,7 +70,7 @@ impl Theme {
         let ink = if dark { 0xFFFFFF } else { 0x101018 };
         Self {
             dark,
-            back: if dark { rgba(0x1E1C2E, if glass { 0.55 } else { 1.0 }) } else { rgba(0xF4F4F9, if glass { 0.6 } else { 1.0 }) },
+            back: if dark { rgba(0x000000, 1.0) } else { rgba(0xF4F4F9, if glass { 0.6 } else { 1.0 }) },
             text: rgba(ink, 0.95),
             dim: rgba(ink, 0.62),
             faint: rgba(ink, 0.34),
@@ -80,7 +80,7 @@ impl Theme {
             accent: bright(accent, dark),
             knob: rgba(0xFFFFFF, 1.0),
             warm: rgba(if dark { 0xFFA83A } else { 0xC25A00 }, 1.0),
-            card: rgba(ink, 0.045),
+            card: rgba(ink, if dark { 0.07 } else { 0.045 }),
         }
     }
 }
@@ -345,7 +345,7 @@ impl Painter<'_> {
         let (tw, a) = (self.g.width(&h.tip, Font::Small) + 18.0, h.area);
         let y = if a.y + a.h + 28.0 < bottom { a.y + a.h + 4.0 } else { a.y - 26.0 };
         let r = rect((a.x + a.w / 2.0 - tw / 2.0).clamp(6.0, w - tw - 6.0), y, tw, 22.0);
-        self.round(r, 6.0, if self.t.dark { rgba(0x3A384C, 1.0) } else { rgba(0xFFFFFF, 1.0) });
+        self.round(r, 6.0, if self.t.dark { rgba(0x2A2A2D, 1.0) } else { rgba(0xFFFFFF, 1.0) });
         self.outline(r, 6.0, self.t.line, 1.0);
         self.text(&h.tip, r, Font::Small, self.t.text, Align::Mid);
     }

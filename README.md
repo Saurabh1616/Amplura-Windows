@@ -37,6 +37,8 @@ runtime.
 3. The panel opens the first time. After that, click the icon by the clock; it may be behind the **^** arrow.
 4. To start it with Windows, switch on *••• › Settings › General › Open at startup*.
 
+To update, open the new exe. It takes over from the one that's running, with all your settings.
+
 ## What it does
 
 - **Mixer:** volume, mute and output of each app, output groups, the microphone, Windows' own sounds, level meters

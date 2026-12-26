@@ -35,12 +35,15 @@ pub fn main() {
     let link = args.iter().find(|a| a.starts_with("amplura:")).cloned();
     // One Amplura at a time; the second one only passes on what it was asked.
     let _one = unsafe { CreateMutexW(None, false, w!("Local\\Amplura")) };
-    if !demo && unsafe { GetLastError() } == ERROR_ALREADY_EXISTS {
+    let exists = !demo && unsafe { GetLastError() } == ERROR_ALREADY_EXISTS;
+    // Opening another version's file means that one is wanted.
+    let replaced = exists && args.is_empty() && window::replace_other();
+    if exists && !replaced {
         window::tell_other(link.as_deref().unwrap_or(""));
         return;
     }
     unsafe { windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_APARTMENTTHREADED | windows::Win32::System::Com::COINIT_DISABLE_OLE1DDE).ok().ok() };
-    if let Err(e) = window::run(link, demo, args.get(1).map(String::as_str)) {
+    if let Err(e) = window::run(link, demo, args.get(1).map(String::as_str), replaced) {
         unsafe { windows::Win32::UI::WindowsAndMessaging::MessageBoxW(None, &HSTRING::from(format!("Amplura couldn't start: {e}")), w!("Amplura"), windows::Win32::UI::WindowsAndMessaging::MB_ICONERROR) };
     }
 }

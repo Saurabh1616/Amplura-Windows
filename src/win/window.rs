@@ -240,7 +240,11 @@ impl Ui {
             set(w, 33, 2); // round corners
         }
         // Only Windows 11 since 22H2 has it; the rest gets a plain background.
-        self.glass = glass && set(self.window, 38, 3);
+        // Dark is black, with nothing shining through.
+        self.glass = glass && !theme.dark && set(self.window, 38, 3);
+        if !self.glass {
+            set(self.window, 38, 1);
+        }
         let m = if self.glass { -1 } else { 0 };
         let margins = windows::Win32::UI::Controls::MARGINS { cxLeftWidth: m, cxRightWidth: m, cyTopHeight: m, cyBottomHeight: m };
         unsafe { DwmExtendFrameIntoClientArea(self.window, &margins).ok() };
@@ -1098,7 +1102,34 @@ pub fn tell_other(text: &str) -> bool {
     }
 }
 
-pub fn run(link: Option<String>, demo: bool, page: Option<&str>) -> Result<()> {
+/// Ends an Amplura that runs from another file, such as the version before this one, the way Windows
+/// does when the user signs out: it saves everything and gives apps their outputs back.
+pub fn replace_other() -> bool {
+    use windows::Win32::System::Threading::*;
+    unsafe {
+        let Ok(w) = FindWindowW(CLASS, None) else { return false };
+        let mut pid = 0;
+        GetWindowThreadProcessId(w, Some(&mut pid));
+        let theirs = super::audio::process_path(pid);
+        if theirs.is_empty() || theirs.eq_ignore_ascii_case(&exe()) {
+            return false;
+        }
+        let Ok(h) = OpenProcess(PROCESS_SYNCHRONIZE, false, pid) else { return false };
+        let send = |m, a| SendMessageTimeoutW(w, m, WPARAM(a), LPARAM(0), SMTO_NORMAL, 6000, None);
+        send(WM_ENDSESSION, 1);
+        let n = NOTIFYICONDATAW { cbSize: size_of::<NOTIFYICONDATAW>() as u32, hWnd: w, uID: 1, ..Default::default() };
+        _ = Shell_NotifyIconW(NIM_DELETE, &n);
+        send(WM_CLOSE, 0);
+        let gone = WaitForSingleObject(h, 6000) == WAIT_OBJECT_0;
+        CloseHandle(h).ok();
+        if gone && reg_text(RUN, w!("Amplura")).is_some() {
+            set_reg_text(RUN, w!("Amplura"), &format!("\"{}\" --startup", exe()));
+        }
+        gone
+    }
+}
+
+pub fn run(link: Option<String>, demo: bool, page: Option<&str>, replaced: bool) -> Result<()> {
     unsafe {
         dark_menus();
         let me = GetModuleHandleW(None)?;
@@ -1139,6 +1170,10 @@ pub fn run(link: Option<String>, demo: bool, page: Option<&str>) -> Result<()> {
                 }
             }
             None => {}
+        }
+        if replaced {
+            ui.app.message = Some(format!("Amplura {} is running now", env!("CARGO_PKG_VERSION")));
+            ui.open();
         }
         if first || demo {
             ui.app.settings.big = page != Some("small");

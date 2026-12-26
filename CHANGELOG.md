@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2
+
+- Opening a new version's exe replaces the Amplura that's running. Before, it only brought up the panel of the old one, so
+  an update seemed to change nothing. *Open at startup* moves along to the new file.
+- Dark mode is black.
+
 ## 0.1.1
 
 **New**
