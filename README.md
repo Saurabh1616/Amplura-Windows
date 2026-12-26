@@ -42,7 +42,7 @@ To update, open the new exe. It takes over from the one that's running, with all
 ## What it does
 
 - **Mixer:** volume, mute and output of each app, output groups, the microphone, Windows' own sounds, level meters
-- **Effects** for one app or everything: Boost, Extra loud up to 4×, a 10-band equalizer with 22 presets and your own, 3D
+- **Effects** for one app or everything: Boost, Extra loud up to 4×, a 10-band equalizer with 23 presets (Flat plus 22 others) and your own, 3D
   Sound, even volume, stereo width, mono, balance, crossfeed, headphone corrections from AutoEq, and full sound at low volume
 - **Earbuds:** noise control, battery, equalizer, gestures, switches, find and fit check, as far as the model has them
 - **Automation:** quick configs that can start with an output or an app, shortcuts in every app, a preferred order of
