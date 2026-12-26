@@ -47,7 +47,8 @@ runtime.
   outputs, mute for a while, quieter during calls, and `amplura://` links
 - **Recording** of an output or one app to *Music\Amplura*
 
-Click the icon for the panel, right-click it for the menu, and middle-click it to mute.
+Click the icon for the panel, right-click it for the menu, and middle-click it to mute. The panel's **–** button puts it away,
+and the icon brings it back as you left it.
 
 | Small panel | Light | Settings |
 |---|---|---|

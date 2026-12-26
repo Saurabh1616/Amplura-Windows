@@ -81,6 +81,7 @@ pub enum Act {
     Page(Page),
     Big,
     Pin,
+    Minimize,
     Expand(Who),
     ShowBands(Option<Who>),
     ShowBuds,
@@ -304,10 +305,13 @@ impl App {
         let Some(name) = self.device(id).map(|d| d.name.as_str()) else {
             return self.settings.known.get(id).cloned().unwrap_or("Unplugged output".into());
         };
-        match name.split_once(" (").and_then(|(_, rest)| rest.strip_suffix(')')) {
-            Some(inner) if self.device(id).is_some_and(|d| d.bluetooth) => inner.trim_end_matches(" Stereo").to_string(),
-            _ => name.to_string(),
+        if let Some(inner) = name.split_once(" (").and_then(|(_, rest)| rest.strip_suffix(')')).filter(|_| self.device(id).is_some_and(|d| d.bluetooth)) {
+            return inner.trim_end_matches(" Stereo").to_string();
         }
+        // "Speakers (Realtek(R) Audio)" is just the speakers, unless there are others.
+        let list = if self.devices.iter().any(|d| d.id == id) { &self.devices } else { &self.inputs };
+        let short = |n: &str| n.split(" (").next().unwrap_or(n).to_string();
+        if list.iter().filter(|d| short(&d.name) == short(name)).count() < 2 { short(name) } else { name.replace("(R)", "").replace("(TM)", "") }
     }
     /// The Bluetooth device behind an output, which can be disconnected.
     pub fn pair_of(&self, id: &str) -> Option<u64> {

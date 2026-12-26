@@ -34,7 +34,7 @@ fn header(p: &mut Painter, a: &App, w: f32) -> f32 {
     let (x, y) = (PAD + 15.0, 29.0);
     match level {
         Some(l) => p.ring(x, y, 13.5, l as f32 / 100.0, if l <= 20 { rgba(0xFF5A5F, 1.0) } else { p.t.accent }, 3.0),
-        None => p.ring(x, y, 13.5, 0.0, p.t.accent, 1.5),
+        None => p.round(rect(x - 15.0, y - 15.0, 30.0, 30.0), 15.0, Color { a: 0.28, ..p.t.accent }),
     }
     let (title, below, icon) = match (&a.buds.current, a.playing_on()) {
         (Some(b), _) => {
@@ -56,20 +56,22 @@ fn header(p: &mut Painter, a: &App, w: f32) -> f32 {
     };
     p.icon(icon, x, y, 15.0, p.t.text);
     let mut end = w - PAD - 12.0;
-    p.round_button("more", end, y, false, Act::Menu(Menu::More), "More");
-    end -= 30.0;
+    let step = if a.settings.big { 30.0 } else { 28.0 };
+    p.round_button("min", end, y, false, Act::Minimize, "Minimize");
+    end -= step;
     p.round_button(if a.settings.big { "shrink" } else { "grow" }, end, y, false, Act::Big, if a.settings.big { "Smaller" } else { "Bigger" });
     if a.settings.big {
-        end -= 30.0;
+        end -= step;
         p.round_button("pin", end, y, a.pinned, Act::Pin, "Keep it open");
     }
+    end -= step;
+    p.round_button("more", end, y, false, Act::Menu(Menu::More), "More");
     if a.buds.pairs.iter().filter(|p| p.connected && p.ears).count() > 1 {
         p.hit(rect(PAD, 14.0, 30.0, 30.0), Act::Menu(Menu::Pairs), "Other earbuds");
     }
-    p.text(&title, rect(PAD + 40.0, 13.0, end - 20.0 - PAD - 40.0, 18.0), Font::Head, p.t.text, Align::Left);
-    p.text(&below, rect(PAD + 40.0, 30.0, end - 20.0 - PAD - 40.0, 15.0), Font::Small, p.t.dim, Align::Left);
-    p.line(PAD, 56.0, w - PAD * 2.0);
-    57.0
+    p.text(&title, rect(PAD + 40.0, 13.0, end - 15.0 - PAD - 40.0, 18.0), Font::Head, p.t.text, Align::Left);
+    p.text(&below, rect(PAD + 40.0, 30.0, end - 15.0 - PAD - 40.0, 15.0), Font::Small, p.t.dim, Align::Left);
+    54.0
 }
 
 fn noise(p: &mut Painter, s: &State, a: &App, x: f32, y: &mut f32, w: f32, small: bool) {
@@ -120,7 +122,24 @@ fn noise(p: &mut Painter, s: &State, a: &App, x: f32, y: &mut f32, w: f32, small
 
 fn small(p: &mut Painter, a: &App) -> f32 {
     let w = SMALL;
-    let mut y = header(p, a, w) + 10.0;
+    let y = header(p, a, w);
+    let mut y = p.card(w, y, |p, y| outputs(p, a, y)) + 8.0;
+    if let Some(s) = a.buds.state() {
+        y = p.card(w, y, |p, mut y| {
+            y += 4.0;
+            noise(p, s, a, PAD, &mut y, w - PAD * 2.0, true);
+            y - 4.0
+        }) + 8.0;
+    }
+    if a.recorder.is_some() {
+        record_button(p, a, rect(PAD, y, w - PAD * 2.0, 26.0));
+        y += 34.0;
+    }
+    y
+}
+
+fn outputs(p: &mut Painter, a: &App, mut y: f32) -> f32 {
+    let w = SMALL;
     let (v, muted) = a.volume();
     let speaker = rect(PAD + 2.0, y, 28.0, 28.0);
     p.icon(if muted { "mute" } else { "speaker" }, PAD + 15.0, y + 14.0, 17.0, p.t.dim);
@@ -148,17 +167,7 @@ fn small(p: &mut Painter, a: &App) -> f32 {
         }
         y += 32.0;
     }
-    if let Some(s) = a.buds.state() {
-        y += 6.0;
-        p.line(PAD, y, w - PAD * 2.0);
-        y += 11.0;
-        noise(p, s, a, PAD, &mut y, w - PAD * 2.0, true);
-    }
-    if a.recorder.is_some() {
-        record_button(p, a, rect(PAD, y, w - PAD * 2.0, 26.0));
-        y += 34.0;
-    }
-    y + 4.0
+    y
 }
 
 // MARK: The big panel
@@ -168,12 +177,8 @@ const SLIDER: f32 = X + 190.0;
 const DEVICE: f32 = X + 412.0;
 const END: f32 = BIG - PAD;
 
-fn heading(p: &mut Painter, icon: &'static str, title: &str, cols: [&str; 4], y: f32) {
-    p.icon(icon, X + 15.0, y + 14.0, 16.0, p.t.dim);
-    p.text(title, rect(X + 40.0, y, 140.0, 28.0), Font::Head, p.t.text, Align::Left);
-    for (t, x, w, al) in [(cols[0], SLIDER, 100.0, Align::Left), (cols[1], X + 360.0, 60.0, Align::Mid), (cols[2], DEVICE + 10.0, 120.0, Align::Left), (cols[3], END - 60.0, 60.0, Align::Right)] {
-        p.text(t, rect(x, y, w, 28.0), Font::Text, p.t.dim, al);
-    }
+fn heading(p: &mut Painter, title: &str, y: f32) {
+    p.text(title, rect(X, y, 180.0, 28.0), Font::Head, p.t.text, Align::Left);
 }
 
 fn percent(p: &mut Painter, level: f64, y: f32) {
@@ -181,9 +186,27 @@ fn percent(p: &mut Painter, level: f64, y: f32) {
 }
 
 fn big(p: &mut Painter, a: &App) -> f32 {
-    let mut y = header(p, a, BIG) + 8.0;
-    heading(p, "monitor", "System", ["Volume", "Boost", "Device", "More"], y);
-    y += 31.0;
+    let mut y = header(p, a, BIG);
+    heading(p, "System", y);
+    for (t, x, w, al) in [("Volume", SLIDER, 100.0, Align::Left), ("Boost", X + 360.0, 60.0, Align::Mid), ("Plays on", DEVICE + 2.0, 120.0, Align::Left), ("Effects", END - 60.0, 60.0, Align::Right)] {
+        p.text(t, rect(x, y, w, 28.0), Font::Small, p.t.dim, al);
+    }
+    y = p.card(BIG, y + 29.0, |p, y| system(p, a, y)) + 8.0;
+
+    heading(p, "Applications", y);
+    let list = p.picker_width("Edit List");
+    p.picker("Edit List", Some("list"), rect(END - list, y + 1.0, list, 26.0), false, Act::Menu(Menu::List));
+    y = p.card(BIG, y + 32.0, |p, y| applications(p, a, y)) + 8.0;
+    if a.buds.state().is_some() {
+        y = p.card(BIG, y, |p, y| earbuds(p, a, y)) + 8.0;
+    }
+    let configs = p.picker_width("Quick Configs");
+    p.picker("Quick Configs", Some("config"), rect(X, y, configs, 26.0), false, Act::Menu(Menu::Configs));
+    record_button(p, a, rect(END - 110.0, y, 110.0, 26.0));
+    y + 26.0 + 10.0
+}
+
+fn system(p: &mut Painter, a: &App, mut y: f32) -> f32 {
     if let Some(w) = who_out(a) {
         let Who::Output(id) = &w else { unreachable!() };
         let (v, muted) = a.volume();
@@ -230,11 +253,13 @@ fn big(p: &mut Painter, a: &App) -> f32 {
         p.text("Windows\u{2019} own sounds", rect(DEVICE + 2.0, y, 186.0, ROW), Font::Text, p.t.faint, Align::Left);
         y += ROW;
     }
-    y += 6.0;
-    p.line(X, y, END - X);
-    y += 9.0;
-    heading(p, "apps", "Applications", ["Volume", "Boost", "Play on", "More"], y);
-    y += 31.0;
+    if let Some(w) = who_out(a) {
+        y = room_row(p, a, &w, y);
+    }
+    y
+}
+
+fn applications(p: &mut Painter, a: &App, mut y: f32) -> f32 {
     let shown: Vec<&Row> = a.rows.iter().filter(|r| !a.settings.hidden.contains(&r.key)).collect();
     if shown.is_empty() {
         p.text("Apps show up here when they play something", rect(X + 40.0, y, 400.0, ROW), Font::Text, p.t.dim, Align::Left);
@@ -249,24 +274,7 @@ fn big(p: &mut Painter, a: &App) -> f32 {
         p.hit(rect(X, y, END - X, 28.0), Act::Page(Page::Settings(Tab::Outputs)), "");
         y += 30.0;
     }
-    y += 6.0;
-    p.line(X, y, END - X);
-    if let Some(w) = who_out(a) {
-        y += 6.0;
-        y = room_row(p, a, &w, y);
-        y += 6.0;
-        p.line(X, y, END - X);
-    }
-    if a.buds.state().is_some() {
-        y = earbuds(p, a, y + 8.0);
-        p.line(X, y, END - X);
-    }
-    y += 11.0;
-    let (list, configs) = (p.picker_width("Edit List"), p.picker_width("Quick Configs"));
-    p.picker("Edit List", Some("list"), rect(X, y, list, 26.0), false, Act::Menu(Menu::List));
-    record_button(p, a, rect(BIG / 2.0 - 55.0, y, 110.0, 26.0));
-    p.picker("Quick Configs", Some("config"), rect(END - configs, y, configs, 26.0), false, Act::Menu(Menu::Configs));
-    y + 26.0 + 12.0
+    y
 }
 
 fn record_button(p: &mut Painter, a: &App, r: Rect) {
@@ -286,7 +294,7 @@ fn app_row(p: &mut Painter, a: &App, r: &Row, mut y: f32) -> f32 {
     let muted = s.muted || timed.is_some();
     p.meter(X, y + 18.0, 20.0, if muted { 0.0 } else { r.peak });
     let opacity = if r.playing { 1.0 } else { 0.5 };
-    if !p.picture(&r.path, rect(X + 6.0, y + 9.0, 18.0, 18.0), opacity) {
+    if !p.picture(&r.path, rect(X + 5.0, y + 8.0, 20.0, 20.0), opacity) {
         p.icon("app", X + 15.0, y + 18.0, 17.0, p.t.dim);
     }
     let below = match (&r.note, timed) {
@@ -350,7 +358,7 @@ fn effects(p: &mut Painter, a: &App, w: &Who, y: f32) -> f32 {
     let bands = a.bands.as_ref() == Some(w);
     let room = s.spatial.as_ref().is_some_and(|r| r.on);
     let h = 16.0 + 34.0 * (3 + extra.iter().filter(|e| **e).count() + room as usize) as f32 + if bands { 158.0 } else { 0.0 } + 34.0;
-    p.round(rect(X - 6.0, y, END - X + 12.0, h), 12.0, p.t.card);
+    p.round(rect(X - 4.0, y, END - X + 8.0, h), 10.0, p.t.fill);
     let mut y = y + 8.0;
     let lit = !s.bypass;
     let ink = if lit { p.t.text } else { p.t.dim };
@@ -607,12 +615,17 @@ impl Lines<'_, '_> {
 fn settings(p: &mut Painter, a: &App, tab: Tab) -> f32 {
     p.round_button("back", X + 13.0, 29.0, false, Act::Page(Page::Main), "Back");
     p.text("Settings", rect(X + 40.0, 15.0, 200.0, 28.0), Font::Title, p.t.text, Align::Left);
-    p.round_button("pin", END - 12.0, 29.0, a.pinned, Act::Pin, "Keep it open");
+    p.round_button("min", END - 12.0, 29.0, false, Act::Minimize, "Minimize");
+    p.round_button("pin", END - 42.0, 29.0, a.pinned, Act::Pin, "Keep it open");
     let tabs = [("General", Tab::General), ("Outputs", Tab::Outputs), ("Quick Configs", Tab::Configs), ("Shortcuts", Tab::Shortcuts), ("Earbuds", Tab::Earbuds), ("Advanced", Tab::Advanced)];
     let items: Vec<_> = tabs.iter().map(|(t, x)| (*t, None, *x == tab, Act::Page(Page::Settings(*x)))).collect();
     p.choices(&items, rect(X, 54.0, END - X, 30.0), Font::Text);
+    p.card(BIG, 94.0, |p, y| tab_page(p, a, tab, y)) + 8.0
+}
+
+fn tab_page(p: &mut Painter, a: &App, tab: Tab, y: f32) -> f32 {
     let s = &a.settings;
-    let mut l = Lines { p, y: 94.0 };
+    let mut l = Lines { p, y };
     match tab {
         Tab::General => {
             l.switch("monitor", "Open at startup", "Your volumes and outputs then apply from the start", super::window::starts_up(), Act::Startup);
@@ -771,7 +784,8 @@ fn delete_group(id: &str) -> Act {
 fn headphones(p: &mut Painter, a: &App, who: &Who) -> f32 {
     p.round_button("back", X + 13.0, 29.0, false, Act::Page(Page::Main), "Back");
     p.text("Headphone EQ", rect(X + 40.0, 15.0, 200.0, 28.0), Font::Title, p.t.text, Align::Left);
-    p.button("From a File\u{2026}", None, rect(END - 120.0, 16.0, 120.0, 26.0), Act::ProfileFile(who.clone()));
+    p.button("From a File\u{2026}", None, rect(END - 152.0, 16.0, 120.0, 26.0), Act::ProfileFile(who.clone()));
+    p.round_button("min", END - 12.0, 29.0, false, Act::Minimize, "Minimize");
     let text = match &a.typing {
         Some((Field::Search, t)) => t.as_str(),
         _ => "",

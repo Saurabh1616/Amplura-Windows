@@ -479,6 +479,15 @@ pub fn process_path(pid: u32) -> String {
 
 /// The name a program gives itself, such as "Google Chrome", or else its file's.
 pub fn program_name(path: &str) -> String {
+    let name = own_name(path);
+    // "spotify" looks better as "Spotify"; "iTunes" is meant that way.
+    let mut c = name.chars();
+    match c.next() {
+        Some(f) if !name.contains(char::is_uppercase) => f.to_uppercase().chain(c).collect(),
+        _ => name,
+    }
+}
+fn own_name(path: &str) -> String {
     let file = path.rsplit(['\\', '/']).next().unwrap_or(path);
     let stem = file.strip_suffix(".exe").or(file.strip_suffix(".EXE")).unwrap_or(file).to_string();
     let described = unsafe {

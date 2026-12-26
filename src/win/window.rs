@@ -29,6 +29,8 @@ pub const CLASS: PCWSTR = w!("AmpluraPanel");
 const TICK: usize = 1;
 const METERS: usize = 2;
 const HUD: usize = 3;
+/// Tries again to show the icon.
+const ICON: usize = 77;
 const SYNC: usize = 4;
 
 /// Answers of threads.
@@ -81,6 +83,10 @@ struct Ui {
     /// How long the mouse has been still, in twentieths of a second.
     still: u32,
     restarted: u32,
+    /// What the icon says, once Windows took it.
+    icon_tip: Option<String>,
+    /// It didn't yet; a timer tries again.
+    icon_waits: bool,
 }
 
 thread_local!(static UI: RefCell<Option<Ui>> = const { RefCell::new(None) });
@@ -190,6 +196,19 @@ impl Ui {
             SetTimer(Some(self.window), METERS, 50, None);
         }
         self.draw();
+    }
+
+    /// Away to the icon by the clock, and back from there as it was.
+    fn minimize(&mut self) {
+        let was = (self.app.page.clone(), self.app.pinned);
+        self.close();
+        (self.app.page, self.app.pinned) = was;
+        if !self.app.settings.told {
+            self.app.settings.told = true;
+            self.app.touch();
+            self.app.balloon = Some(("Amplura is still running".into(), "Click its icon by the clock to get the panel back. It may be behind the ^ arrow. Opening Amplura again works too.".into()));
+        }
+        self.done();
     }
 
     fn close(&mut self) {
@@ -324,6 +343,7 @@ impl Ui {
                 self.then.push(Then::Menu(m, p));
             }
             Act::Quit => self.then.push(Then::Quit),
+            Act::Minimize => return self.minimize(),
             Act::ProfileFile(w) => self.then.push(Then::File(w)),
             Act::Startup => {
                 if starts_up() {
@@ -556,6 +576,10 @@ impl Ui {
         if let (Some(b), Some(p)) = (battery, &self.app.buds.current) {
             tip += &format!("\n{}: {b}% battery", p.name);
         }
+        // Every call waits for the taskbar, so only when there's something to say.
+        if !new && (self.icon_waits || self.icon_look == Some(look) && self.icon_tip.as_ref() == Some(&tip)) {
+            return;
+        }
         if self.icon_look != Some(look) || new {
             let size = unsafe { GetSystemMetricsForDpi(SM_CXSMICON, GetDpiForWindow(self.window).max(96)) };
             let Some(icon) = icons::tray(size, look.0, look.1, look.2) else { return };
@@ -569,12 +593,21 @@ impl Ui {
             n.hIcon = self.icon;
             copy(&tip, &mut n.szTip);
         };
-        if new {
-            if self.tray(fill, NIM_ADD) {
-                self.tray(|n| n.Anonymous.uVersion = NOTIFYICON_VERSION_4, NIM_SETVERSION);
+        // Windows turns icons away while the taskbar is busy, such as right after signing in, and sometimes
+        // says so about one that it did add.
+        let mut there = !new && self.tray(fill, NIM_MODIFY);
+        if !there {
+            there = self.tray(fill, NIM_ADD) || self.tray(fill, NIM_MODIFY);
+            self.tray(|n| n.Anonymous.uVersion = NOTIFYICON_VERSION_4, NIM_SETVERSION);
+        }
+        self.icon_waits = !there;
+        self.icon_tip = there.then_some(tip);
+        unsafe {
+            if there {
+                KillTimer(Some(self.window), ICON).ok();
+            } else {
+                SetTimer(Some(self.window), ICON, 2000, None);
             }
-        } else {
-            self.tray(fill, NIM_MODIFY);
         }
     }
 
@@ -933,6 +966,7 @@ fn handle(u: &mut Ui, m: u32, w: WPARAM, l: LPARAM) -> Option<LRESULT> {
                 u.app.sync();
                 u.done();
             }
+            ICON => u.show_icon(true),
             HUD => {
                 unsafe {
                     KillTimer(Some(u.window), HUD).ok();
@@ -1080,7 +1114,7 @@ pub fn run(link: Option<String>, demo: bool, page: Option<&str>) -> Result<()> {
         let mut ui = Ui {
             app, gfx: Gfx::new()?, window, surface: None, hud, hud_surface: None, theme: look().0, glass: false, dpi: 96.0, hits: vec![], mouse: (-1.0, -1.0), drag: None,
             focus: None, scroll: 0.0, content: 600.0, height: 600.0, size: (0, 0), moved: None, visible: false, closed_at: 0, icon: HICON::default(), icon_look: None, keys: vec![],
-            news, tell, then: vec![], modal: false, hovering: false, still: 0, restarted: RegisterWindowMessageW(w!("TaskbarCreated")),
+            news, tell, then: vec![], modal: false, hovering: false, still: 0, restarted: RegisterWindowMessageW(w!("TaskbarCreated")), icon_tip: None, icon_waits: false,
         };
         ui.dress();
         ui.show_icon(true);

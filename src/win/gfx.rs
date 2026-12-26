@@ -39,6 +39,17 @@ impl Rect {
     }
 }
 
+/// The user's accent colour, made lighter where it would be hard to see on the dark background.
+fn bright(hex: u32, dark: bool) -> Color {
+    let mut c = rgba(hex, 1.0);
+    let light = 0.3 * c.r + 0.59 * c.g + 0.11 * c.b;
+    if dark && light < 0.42 {
+        let k = (0.42 - light) / (1.0 - light);
+        (c.r, c.g, c.b) = (c.r + (1.0 - c.r) * k, c.g + (1.0 - c.g) * k, c.b + (1.0 - c.b) * k);
+    }
+    c
+}
+
 pub struct Theme {
     pub dark: bool,
     pub back: Color,
@@ -66,10 +77,10 @@ impl Theme {
             fill: rgba(ink, 0.075),
             hover: rgba(ink, 0.14),
             line: rgba(ink, 0.11),
-            accent: rgba(accent, 1.0),
+            accent: bright(accent, dark),
             knob: rgba(0xFFFFFF, 1.0),
             warm: rgba(if dark { 0xFFA83A } else { 0xC25A00 }, 1.0),
-            card: rgba(ink, 0.05),
+            card: rgba(ink, 0.045),
         }
     }
 }
@@ -235,8 +246,18 @@ impl Painter<'_> {
         let i = Rect { x: r.x + width / 2.0, y: r.y + width / 2.0, w: r.w - width, h: r.h - width };
         unsafe { self.s.target.DrawRoundedRectangle(&D2D1_ROUNDED_RECT { rect: i.d2d(), radiusX: radius, radiusY: radius }, self.paint(c), width, None) };
     }
-    pub fn line(&self, x: f32, y: f32, w: f32) {
-        unsafe { self.s.target.FillRectangle(&rect(x, y, w, 1.0).d2d(), self.paint(self.t.line)) };
+    /// Draws a part of the panel on a card as tall as it. The first time round only finds out how tall.
+    pub fn card(&mut self, w: f32, y: f32, mut part: impl FnMut(&mut Self, f32) -> f32) -> f32 {
+        let hits = self.hits.len();
+        unsafe { self.s.target.PushAxisAlignedClip(&D2D_RECT_F::default(), D2D1_ANTIALIAS_MODE_ALIASED) };
+        let end = part(self, y + 5.0) + 5.0;
+        unsafe { self.s.target.PopAxisAlignedClip() };
+        self.hits.truncate(hits);
+        let r = rect(6.0, y, w - 12.0, end - y);
+        self.round(r, 12.0, self.t.card);
+        self.outline(r, 12.0, self.t.fill, 1.0);
+        part(self, y + 5.0);
+        end
     }
     pub fn text(&self, s: &str, r: Rect, font: Font, c: Color, align: Align) {
         let t: Vec<u16> = s.encode_utf16().collect();
@@ -426,11 +447,17 @@ impl Painter<'_> {
     pub fn slider(&mut self, x: f32, y: f32, w: f32, value: f32, slide: Slide, lit: bool) {
         let v = value.clamp(0.0, 1.0);
         self.round(rect(x, y - 2.0, w, 4.0), 2.0, self.t.hover);
-        let (track, knob) = (w - 18.0, if self.t.dark { self.t.knob } else { self.t.accent });
-        let fill = if lit { knob } else { self.t.faint };
-        self.round(rect(x, y - 2.0, 9.0 + track * v, 4.0), 2.0, fill);
-        self.round(rect(x + track * v, y - 7.0, 18.0, 14.0), 7.0, if lit { knob } else { rgba(0x9A9AA6, 1.0) });
+        let track = w - 18.0;
+        self.round(rect(x, y - 2.0, 9.0 + track * v, 4.0), 2.0, if lit { self.t.accent } else { self.t.faint });
+        self.knob(rect(x + track * v, y - 7.0, 18.0, 14.0), lit);
         self.slide_hit(rect(x - 2.0, y - 12.0, w + 4.0, 24.0), rect(x + 9.0, y, track, 0.0), slide, v);
+    }
+
+    fn knob(&self, r: Rect, lit: bool) {
+        self.round(r, r.h / 2.0, if lit { self.t.knob } else { rgba(0x9A9AA6, 1.0) });
+        if !self.t.dark {
+            self.outline(r, r.h / 2.0, if lit { self.t.accent } else { self.t.faint }, 1.5);
+        }
     }
 
     /// A band of an equalizer: up is louder.
@@ -439,9 +466,8 @@ impl Painter<'_> {
         self.round(rect(x - 2.0, y, 4.0, h), 2.0, self.t.hover);
         let (track, mid) = (h - 14.0, y + h / 2.0);
         let at = y + 7.0 + track * (1.0 - v);
-        let knob = if self.t.dark { self.t.knob } else { self.t.accent };
         self.round(rect(x - 2.0, at.min(mid), 4.0, (at - mid).abs()), 2.0, if lit { self.t.accent } else { self.t.faint });
-        self.round(rect(x - 9.0, at - 6.0, 18.0, 12.0), 6.0, if lit { knob } else { rgba(0x9A9AA6, 1.0) });
+        self.knob(rect(x - 9.0, at - 6.0, 18.0, 12.0), lit);
         self.slide_hit(rect(x - 14.0, y - 2.0, 28.0, h + 4.0), rect(x, y + 7.0, 0.0, track), slide, v);
     }
 

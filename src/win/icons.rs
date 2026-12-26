@@ -31,6 +31,7 @@ pub fn path(name: &str) -> &'static str {
         "follow" => "M 5 6 L 5 13 L 19 13 M 14 8 L 19 13 L 14 18",
         "grow" => "M 3 12 L 21 12 M 7 8 L 3 12 L 7 16 M 17 8 L 21 12 L 17 16",
         "shrink" => "M 2 12 L 9 12 M 6 9 L 9 12 L 6 15 M 22 12 L 15 12 M 18 9 L 15 12 L 18 15 M 12 5 L 12 19",
+        "min" => "M 6 12 L 18 12",
         "more" => "O 5 12 0.8 O 12 12 0.8 O 19 12 0.8",
         "pin" => "M 9 4 L 15 4 L 14 11 L 18 14 L 6 14 L 10 11 Z M 12 14 L 12 21",
         "sliders" => "M 6 4 L 6 20 M 12 4 L 12 20 M 18 4 L 18 20 O 6 9 2 O 12 15 2 O 18 8 2",

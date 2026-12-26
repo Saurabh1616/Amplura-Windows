@@ -336,6 +336,8 @@ pub struct Settings {
     pub messages: bool,
     pub low_battery: bool,
     pub big: bool,
+    /// Whether it was said once where a minimized panel goes.
+    pub told: bool,
     /// Taps and holds saved while they're stopped, by the pair's address.
     pub paused_gestures: BTreeMap<String, BTreeMap<String, u8>>,
 }
@@ -345,7 +347,7 @@ impl Default for Settings {
         Self {
             apps: Default::default(), outputs: Default::default(), names: Default::default(), known: Default::default(), favorites: vec![], hidden: vec![], groups: vec![], group: None,
             presets: vec![], configs: vec![], shortcuts: Default::default(), order: vec![], follow_order: false, hide_virtual: false, spare: None, boost: 1,
-            duck: false, scroll: false, messages: true, low_battery: true, big: false, paused_gestures: Default::default(),
+            duck: false, scroll: false, messages: true, low_battery: true, big: false, told: false, paused_gestures: Default::default(),
         }
     }
 }
