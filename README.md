@@ -1,1 +1,179 @@
-# Amplura-Windows
+<p align="center"><img src="docs/images/icon.png" width="112" alt="Amplura icon: sound bars that form the letter A"></p>
+
+<h1 align="center">Amplura for Windows</h1>
+
+<p align="center"><b>A volume, output and effects for each app, and control of your earbuds.</b><br>
+From one icon in the notification area. Free and open source.</p>
+
+<p align="center">
+<img src="https://img.shields.io/badge/Windows-10%202004%2B%20%C2%B7%2011-5b4bf0" alt="Windows 10 version 2004 or later, and Windows 11">
+<img src="https://img.shields.io/badge/Rust-one%201.5%20MB%20exe-5b4bf0" alt="Written in Rust, one exe of 1.5 MB">
+<a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-5b4bf0" alt="MIT licence"></a>
+</p>
+
+<p align="center">
+<a href="#install">Install</a> · <a href="#what-it-does">Features</a> · <a href="#effects-need-a-spare-output">Effects</a> ·
+<a href="#earbuds">Earbuds</a> · <a href="#build-it">Build</a> · <a href="#how-its-made">How it's made</a> · <a href="#credits">Credits</a>
+</p>
+
+<p align="center"><img src="docs/images/full.png" width="560" alt="The full panel: system volumes, a mixer for every app with one app's effects open, 3D Sound and the earbuds"></p>
+
+<p align="center"><sub>The real app with simulated devices, pictured in Wine, which draws edges rougher than Windows.</sub></p>
+
+This is an unofficial port of [Amplura for Mac](https://github.com/amarsakore/Amplura) by
+[amarsakore](https://github.com/amarsakore), written anew in Rust on Windows' own interfaces. There's no installer, driver or
+runtime.
+
+> [!IMPORTANT]
+> This is a first version. Its decisions, sound processing and earbud protocols are covered by tests, but it hasn't been
+> used on real Windows PCs and with real earbuds yet. Start with *Settings › Advanced › Check effects on this PC*.
+
+## Install
+
+1. Get the exe: from the [releases](../../releases) if there is one, from the latest run under [Actions](../../actions) (you
+   need to be signed in to GitHub), or [build it yourself](#build-it).
+2. Put it where it can stay, such as a folder of its own, and open it. It isn't signed, so Windows may warn you: choose
+   *More info › Run anyway*.
+3. The panel opens the first time. After that, click the icon by the clock; it may be behind the **^** arrow.
+4. To start it with Windows, switch on *••• › Settings › General › Open at startup*.
+
+## What it does
+
+- **Mixer:** volume, mute and output of each app, output groups, the microphone, Windows' own sounds, level meters
+- **Effects** for one app or everything: Boost, Extra loud up to 4×, a 10-band equalizer with 22 presets and your own, 3D
+  Sound, even volume, stereo width, mono, balance, crossfeed, headphone corrections from AutoEq, and full sound at low volume
+- **Earbuds:** noise control, battery, equalizer, gestures, switches, find and fit check, as far as the model has them
+- **Automation:** quick configs that can start with an output or an app, shortcuts in every app, a preferred order of
+  outputs, mute for a while, quieter during calls, and `amplura://` links
+- **Recording** of an output or one app to *Music\Amplura*
+
+Click the icon for the panel, right-click it for the menu, and middle-click it to mute.
+
+| Small panel | Light | Settings |
+|---|---|---|
+| <img src="docs/images/small.png" width="200" alt="The small panel"> | <img src="docs/images/light.png" width="330" alt="The full panel in light mode"> | <img src="docs/images/settings.png" width="330" alt="Settings for outputs, the spare output and groups"> |
+
+## Effects need a spare output
+
+Windows has no way to change an app's sound on its way to the speakers without a driver. So when an app has effects, Amplura:
+
+1. sends the app to an output nobody listens to, and mutes that output
+2. picks up the app's sound there
+3. works on it and plays the result where you want it
+
+So a PC needs a **second output** for effects and groups. With headphones or earbuds connected, the PC's speakers do; a monitor
+or a free virtual output such as [VB-CABLE](https://vb-audio.com/Cable/) does too. *Settings › Outputs* shows which one is
+used. Volume, mute and choosing outputs work without it: Windows does those itself.
+
+Effects delay the sound a little, which you may notice in games. Apps that choose their output themselves don't move, and
+sound that's protected against copying can't be picked up.
+
+If Amplura crashes, a small second process gives the apps their outputs back. It only runs while an app has effects.
+
+## Earbuds
+
+| Brand | Control |
+|---|---|
+| OnePlus, Oppo, Realme, Dizo | Full |
+| Samsung Galaxy Buds | Full |
+| Sony | Full |
+| Nothing, CMF | Full |
+| All others | Battery, connect and disconnect |
+
+"Full" means what the Mac app's driver does for that model, except for the gaps below.
+
+## Not in the Windows version yet
+
+- The other brands of the Mac app, such as AirPods, Soundcore, Huawei, Xiaomi, Bose, Jabra and JBL. For AirPods, Windows
+  would need a driver.
+- Slide gestures, and moving the earbuds to the phone automatically
+- Audio Units, which are a Mac format
+- Checking for updates
+- Screen readers. The panel can be used with the keyboard (Tab, arrows, Enter), but doesn't describe itself.
+
+## Links
+
+`amplura://panel`, `amplura://mute`, `amplura://mute/Spotify`, `amplura://volume/50`, `amplura://volume/Spotify/50`,
+`amplura://output/Speakers`, `amplura://config/Movie%20night`
+
+## If something's wrong
+
+| | |
+|---|---|
+| Effects do nothing | Run *Settings › Advanced › Check effects on this PC*. If it fails, choose another output under *Settings › Outputs › Spare output* |
+| An app says "Restart it to hear its effects" | It holds on to its output. Close it and open it again |
+| An app is silent, or plays on the wrong output | *Settings › Advanced › Reset every app and output*. Without Amplura: Windows' *Settings › System › Sound › Volume mixer › Reset*, and check that your speakers aren't muted |
+| The earbuds' controls are missing | Close the maker's app on your phone, then *Settings › Earbuds › Reconnect* |
+
+## Light on your PC
+
+- Plain volumes, mutes and outputs are Windows' own. Apps without effects aren't processed at all.
+- Nothing is drawn unless something changed, and the panel's graphics memory is given back when it closes.
+- With the panel closed and no effects on, it used no measurable processor time over 8 seconds and about 12 MB of private
+  memory. That was measured in Wine, not on Windows.
+
+## Build it
+
+With [Rust](https://rustup.rs) on Windows:
+
+```
+cargo build --release
+```
+
+On Linux or a Mac, with mingw-w64 installed, add `--target x86_64-pc-windows-gnu`.
+
+| Command | |
+|---|---|
+| `cargo test` | On any system: the sound, the settings and the earbud protocols. On Windows also the mixer |
+| `Amplura.exe --demo` | The panel with made-up devices. Add `small`, `effects`, `bands`, or a settings tab such as `outputs` |
+| `Amplura.exe --check` | Whether effects work on this PC |
+
+Every push is built and tested on Windows by [GitHub Actions](.github/workflows/build.yml), for Intel, AMD and ARM. A tag such
+as `v0.1.0` also publishes a release.
+
+## Tested
+
+| | |
+|---|---|
+| 35 tests on any system | Sound processing, 3D Sound, settings, links, AutoEq files, and each earbud driver, also with garbage as input |
+| 18 tests on Windows | Which app plays where, with a made-up PC: effects, groups, calls, timed mutes, quick configs, quitting, and a crash. Also the output engine and the recorder |
+| By hand, in Wine | The panel with simulated devices: clicks, sliders, menus, typing, keyboard, light and dark |
+| **Not yet** | Picking up apps' sound, app outputs and Bluetooth on real Windows |
+
+## How it's made
+
+| File | |
+|---|---|
+| `src/dsp.rs`, `src/spatial.rs` | The sound processing |
+| `src/settings.rs` | What's saved, and how it becomes numbers for the sound |
+| `src/buds/` | The earbuds' protocols. `catalog.rs` comes from the Mac app: `tools/generate_catalog.py` |
+| `src/win/audio.rs` | Outputs, volumes and routes in Windows |
+| `src/win/engine.rs` | Picks up apps, works on them, plays them |
+| `src/win/app.rs` | Decides what plays where. `plan()` is the heart of it |
+| [`docs/PROTOCOLS.md`](docs/PROTOCOLS.md) | The earbuds' protocols, from the Mac app |
+| `src/win/bt.rs` | Bluetooth |
+| `src/win/view.rs`, `gfx.rs`, `menus.rs`, `window.rs` | The panel, drawn with Direct2D |
+
+Two interfaces of Windows that Amplura uses aren't documented: the ones that set the PC's output and an app's output, as
+Windows' Settings do. If Microsoft changes them, choosing outputs stops working until Amplura is adapted.
+
+## Privacy and removal
+
+There's no account, tracking or update check. **Network:** only when you look for your headphones' correction, which comes from GitHub.
+
+Settings are in `%APPDATA%\Amplura`. To remove Amplura, choose *Settings › Advanced › Reset*, switch off *Open at startup*,
+quit it, and delete the exe and that folder. Links leave the registry key `HKEY_CURRENT_USER\Software\Classes\amplura`.
+
+## Credits
+
+- [Amplura for Mac](https://github.com/amarsakore/Amplura) by [amarsakore](https://github.com/amarsakore): the idea, design, icon,
+  sound processing and earbud protocols. If you like this app, that's the project to [support](https://buymeacoffee.com/amarsakore).
+- [AutoEq](https://github.com/jaakkopasanen/AutoEq) for the headphone corrections, and
+  [EarTrumpet](https://github.com/File-New-Project/EarTrumpet) for showing how Windows sets an app's output
+- The projects that documented the earbuds' protocols, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
+
+The earbud makers have nothing to do with this app. Their names are only used to say what it works with.
+
+## License
+
+[MIT](LICENSE), as the original.

@@ -1,0 +1,46 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup target add x86_64-pc-windows-msvc aarch64-pc-windows-msvc
+      - run: cargo test --locked
+      - run: cargo build --release --locked --target x86_64-pc-windows-msvc
+      - run: cargo build --release --locked --target aarch64-pc-windows-msvc
+      - name: Name the files
+        shell: bash
+        run: |
+          mkdir out
+          cp target/x86_64-pc-windows-msvc/release/Amplura.exe out/Amplura-x64.exe
+          cp target/aarch64-pc-windows-msvc/release/Amplura.exe out/Amplura-arm64.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Amplura-Windows
+          path: out/*.exe
+
+  # Pushing a tag such as v0.1.0 publishes a release with both files.
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Amplura-Windows
+      - run: gh release create "$GITHUB_REF_NAME" *.exe --repo "$GITHUB_REPOSITORY" --prerelease --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
