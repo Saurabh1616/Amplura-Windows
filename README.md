@@ -25,8 +25,8 @@ This is an unofficial port of [Amplura for Mac](https://github.com/amarsakore/Am
 runtime.
 
 > [!IMPORTANT]
-> This is a first version. Its decisions, sound processing and earbud protocols are covered by tests, but it hasn't been
-> used on real Windows PCs and with real earbuds yet. Start with *Settings › Advanced › Check effects on this PC*.
+> This is an early version. The mixer, the panel and the effects check work on a first real PC, but it hasn't been tried on
+> many PCs, or with real earbuds. Start with *Settings › Advanced › Check effects on this PC*.
 
 ## Install
 
@@ -139,7 +139,8 @@ as `v0.1.0` also publishes a release.
 | 35 tests on any system | Sound processing, 3D Sound, settings, links, AutoEq files, and each earbud driver, also with garbage as input |
 | 18 tests on Windows | Which app plays where, with a made-up PC: effects, groups, calls, timed mutes, quick configs, quitting, and a crash. Also the output engine and the recorder |
 | By hand, in Wine | The panel with simulated devices: clicks, sliders, menus, typing, keyboard, light and dark |
-| **Not yet** | Picking up apps' sound, app outputs and Bluetooth on real Windows |
+| On one real PC | The panel, the icon by the clock, apps in the mixer, and the effects check |
+| **Not yet** | Control of real earbuds, and a range of PCs |
 
 ## How it's made
 
