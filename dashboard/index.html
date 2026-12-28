@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Amplura for Windows — Analytics Dashboard</title>
+  <style>
+    :root {
+      --bg: #0c0d12;
+      --surface: #14161f;
+      --surface-2: #1c1f2b;
+      --border: #272b3b;
+      --text: #eef0f6;
+      --dim: #9298ad;
+      --accent: #5b4bf0;
+      --accent-soft: rgba(91, 75, 240, 0.16);
+      --ok: #38c172;
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --radius: 12px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    }
+    [data-theme="light"] {
+      --bg: #f5f6fa;
+      --surface: #ffffff;
+      --surface-2: #f0f2f8;
+      --border: #dfe3ee;
+      --text: #14161f;
+      --dim: #5d6478;
+      --accent-soft: rgba(91, 75, 240, 0.10);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--accent);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 700;
+      font-size: 18px;
+    }
+    h1 { font-size: 20px; margin: 0; font-weight: 650; letter-spacing: -0.01em; }
+    .subtitle { font-size: 13px; color: var(--dim); margin: 2px 0 0; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    button, input {
+      font: inherit;
+      font-size: 13px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 8px 12px;
+    }
+    button {
+      cursor: pointer;
+      font-weight: 500;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    button:hover { border-color: var(--accent); background: var(--surface-2); }
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    button.primary:hover { filter: brightness(1.08); }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+    }
+    .kpi-label { font-size: 12px; color: var(--dim); margin-bottom: 6px; }
+    .kpi-value { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 12px; color: var(--dim); margin-top: 4px; }
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    h2 { font-size: 15px; margin: 0; font-weight: 600; }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .badge.pre { background: rgba(245, 158, 11, 0.14); color: var(--warn); }
+    .badge.ok { background: rgba(56, 193, 114, 0.14); color: var(--ok); }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+    }
+    .bar-row {
+      display: grid;
+      grid-template-columns: 92px 1fr 56px;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      font-size: 13px;
+    }
+    .bar-label { font-family: var(--mono); font-size: 12px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bar-track { height: 10px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; background: var(--accent); transition: width 0.35s ease; }
+    .bar-count { text-align: right; color: var(--dim); font-variant-numeric: tabular-nums; font-size: 12px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--dim); font-weight: 600; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    tr:last-child td { border-bottom: none; }
+    .mono { font-family: var(--mono); font-size: 12px; }
+    .muted { color: var(--dim); }
+    .telemetry-form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .telemetry-form input { flex: 1 1 240px; min-width: 180px; }
+    .notice {
+      font-size: 12.5px;
+      color: var(--dim);
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .notice.err { color: var(--err); border-color: rgba(239, 68, 68, 0.35); background: rgba(239, 68, 68, 0.08); }
+    .table-wrap { overflow-x: auto; }
+    .footer-note {
+      font-size: 12px;
+      color: var(--dim);
+      text-align: center;
+      margin-top: 28px;
+    }
+    svg.chart { width: 100%; height: auto; display: block; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="brand-mark">A</div>
+        <div>
+          <h1>Amplura for Windows — Analytics</h1>
+          <p class="subtitle">Public GitHub release stats + private opt-in telemetry</p>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="refreshBtn" class="primary">Refresh GitHub</button>
+        <button id="exportBtn">Export JSON</button>
+        <button id="themeBtn">Light / Dark</button>
+      </div>
+    </header>
+
+    <div class="kpis">
+      <div class="kpi">
+        <div class="kpi-label">Total Release Downloads</div>
+        <div class="kpi-value" id="kpiTotal">—</div>
+        <div class="kpi-sub" id="kpiTotalSub">All versions &amp; assets</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Latest Release</div>
+        <div class="kpi-value" id="kpiLatest">—</div>
+        <div class="kpi-sub" id="kpiLatestSub">—</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Active Installs (30d)</div>
+        <div class="kpi-value" id="kpiActive">—</div>
+        <div class="kpi-sub" id="kpiActiveSub">Opt-in telemetry required</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Update Adoption Rate</div>
+        <div class="kpi-value" id="kpiAdoption">—</div>
+        <div class="kpi-sub" id="kpiAdoptionSub">Active 30d on latest version</div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-head">
+        <h2>Downloads per Version</h2>
+        <span class="badge" id="repoBadge">Saurabh1616/Amplura-Windows</span>
+      </div>
+      <div id="versionChart" class="muted">Loading GitHub Releases…</div>
+    </div>
+
+    <div class="grid-2">
+      <div class="section">
+        <div class="section-head"><h2>Architecture Split (Downloads)</h2></div>
+        <div id="archDownloads" class="muted">—</div>
+      </div>
+      <div class="section">
+        <div class="section-head"><h2>Downloads by Asset File</h2></div>
+        <div id="assetTotals" class="muted">—</div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-head"><h2>Downloads per Release &amp; Asset</h2></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Release</th>
+              <th>Asset</th>
+              <th>Published</th>
+              <th class="num">Size</th>
+              <th class="num">Downloads</th>
+            </tr>
+          </thead>
+          <tbody id="releaseTableBody">
+            <tr><td colspan="5" class="muted">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-head">
+        <h2>Private Opt-In Telemetry (Cloudflare Worker)</h2>
+        <span class="badge ok">Privacy-first · No IP / PII</span>
+      </div>
+      <form class="telemetry-form" id="telemetryForm">
+        <input id="workerUrl" type="url" placeholder="https://amplura-telemetry.sprsaurabh4444.workers.dev" autocomplete="off">
+        <input id="adminToken" type="password" placeholder="9a65f8045167ef308891a25284a7a8a8b7550638b59487ac" autocomplete="off">
+        <button type="submit" class="primary">Load Telemetry</button>
+        <button type="button" id="clearTokenBtn">Clear</button>
+      </form>
+      <div id="telemetryStatus" class="notice">
+        Enter your deployed Cloudflare Worker URL and <code>ADMIN_TOKEN</code> to view active installations, version distribution, OS/arch breakdown, and update adoption rate.
+      </div>
+      <div id="telemetryContent" style="display:none; margin-top: 16px;">
+        <div class="grid-2">
+          <div>
+            <h2 style="margin-bottom: 12px;">Version Distribution (Active 30d)</h2>
+            <div id="telemetryVersions"></div>
+          </div>
+          <div>
+            <h2 style="margin-bottom: 12px;">OS &amp; Architecture (Active 30d)</h2>
+            <div id="telemetryOsArch"></div>
+          </div>
+        </div>
+        <p class="muted" id="telemetryMeta" style="font-size:12px; margin:14px 0 0;"></p>
+      </div>
+    </div>
+
+    <p class="footer-note">
+      Keep this admin dashboard private. GitHub release counts measure file downloads, not unique users. Telemetry reflects only users who explicitly opted in.
+    </p>
+  </div>
+
+  <script>
+    const REPO = "Saurabh1616/Amplura-Windows";
+    const state = { releases: [], telemetry: null };
+
+    const $ = (id) => document.getElementById(id);
+    const fmtNum = (n) => Number(n || 0).toLocaleString();
+    const fmtSize = (b) => b >= 1048576 ? (b / 1048576).toFixed(2) + " MB" : (b / 1024).toFixed(1) + " KB";
+    const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    function renderBars(container, items, totalForPct) {
+      if (!items.length) {
+        container.innerHTML = '<div class="muted">No data yet.</div>';
+        return;
+      }
+      const max = Math.max(...items.map((x) => x.count), 1);
+      const total = totalForPct ?? items.reduce((a, b) => a + b.count, 0);
+      container.innerHTML = items.map((item) => {
+        const w = (item.count / max) * 100;
+        const pct = total > 0 ? Math.round((item.count / total) * 1000) / 10 : 0;
+        return `
+          <div class="bar-row">
+            <div class="bar-label" title="${escapeHtml(item.label)}">${escapeHtml(item.label)}</div>
+            <div class="bar-track"><div class="bar-fill" style="width:${w.toFixed(1)}%"></div></div>
+            <div class="bar-count">${fmtNum(item.count)} (${pct}%)</div>
+          </div>`;
+      }).join("");
+    }
+
+    function renderReleaseChart(container, releases) {
+      if (!releases.length) {
+        container.innerHTML = '<div class="muted">No releases found.</div>';
+        return;
+      }
+      const ordered = [...releases].reverse();
+      const items = ordered.map((r) => ({
+        label: r.tag_name,
+        count: (r.assets || []).reduce((s, a) => s + (a.download_count || 0), 0),
+        pre: r.prerelease,
+      }));
+      const max = Math.max(...items.map((x) => x.count), 1);
+      const W = 720, H = 220, padL = 42, padR = 16, padT = 20, padB = 34;
+      const innerW = W - padL - padR;
+      const innerH = H - padT - padB;
+      const gap = Math.max(8, Math.min(28, innerW / Math.max(items.length, 1) * 0.3));
+      const barW = Math.max(14, Math.min(64, (innerW - gap * (items.length - 1)) / items.length));
+      const startX = padL + (innerW - (barW * items.length + gap * (items.length - 1))) / 2;
+
+      const bars = items.map((it, i) => {
+        const h = Math.max(2, (it.count / max) * innerH);
+        const x = startX + i * (barW + gap);
+        const y = padT + innerH - h;
+        const fill = it.pre ? "#5b4bf0" : "#38c172";
+        return `
+          <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="5" fill="${fill}" opacity="0.92"></rect>
+          <text x="${(x + barW / 2).toFixed(1)}" y="${(y - 6).toFixed(1)}" text-anchor="middle" fill="var(--text)" font-size="11" font-family="var(--mono)">${fmtNum(it.count)}</text>
+          <text x="${(x + barW / 2).toFixed(1)}" y="${H - 12}" text-anchor="middle" fill="var(--dim)" font-size="11" font-family="var(--mono)">${escapeHtml(it.label)}</text>`;
+      }).join("");
+
+      container.innerHTML = `
+        <svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Downloads per release chart">
+          <line x1="${padL}" y1="${padT + innerH}" x2="${W - padR}" y2="${padT + innerH}" stroke="var(--border)" stroke-width="1"/>
+          <text x="${padL - 8}" y="${padT + 4}" text-anchor="end" fill="var(--dim)" font-size="10" font-family="var(--mono)">${fmtNum(max)}</text>
+          <text x="${padL - 8}" y="${padT + innerH}" text-anchor="end" fill="var(--dim)" font-size="10" font-family="var(--mono)">0</text>
+          ${bars}
+        </svg>`;
+    }
+
+    async function loadGitHub() {
+      const btn = $("refreshBtn");
+      btn.disabled = true;
+      btn.textContent = "Loading…";
+      try {
+        const res = await fetch(`https://api.github.com/repos/${REPO}/releases?per_page=100`, {
+          headers: { Accept: "application/vnd.github+json" },
+        });
+        if (!res.ok) throw new Error(`GitHub API HTTP ${res.status}`);
+        const releases = (await res.json()).filter((r) => !r.draft);
+        state.releases = releases;
+
+        let total = 0;
+        const archMap = { x64: 0, arm64: 0, other: 0 };
+        const assetMap = new Map();
+        const rows = [];
+
+        for (const r of releases) {
+          const pub = (r.published_at || "").slice(0, 10);
+          const tagBadge = r.prerelease
+            ? `<span class="badge pre">pre</span>`
+            : `<span class="badge ok">stable</span>`;
+          for (const a of r.assets || []) {
+            const c = a.download_count || 0;
+            total += c;
+            const name = a.name || "";
+            if (/x64/i.test(name) && /\.exe$/i.test(name)) archMap.x64 += c;
+            else if (/arm64/i.test(name) && /\.exe$/i.test(name)) archMap.arm64 += c;
+            else if (!/sha256/i.test(name)) archMap.other += c;
+            assetMap.set(name, (assetMap.get(name) || 0) + c);
+            rows.push(`
+              <tr>
+                <td><span class="mono">${escapeHtml(r.tag_name)}</span> ${tagBadge}</td>
+                <td class="mono">${escapeHtml(name)}</td>
+                <td class="muted">${escapeHtml(pub)}</td>
+                <td class="num muted">${fmtSize(a.size || 0)}</td>
+                <td class="num"><strong>${fmtNum(c)}</strong></td>
+              </tr>`);
+          }
+        }
+
+        const latest = releases[0];
+        const latestDownloads = latest
+          ? (latest.assets || []).reduce((s, a) => s + (a.download_count || 0), 0)
+          : 0;
+
+        $("kpiTotal").textContent = fmtNum(total);
+        $("kpiTotalSub").textContent = `Across ${releases.length} release${releases.length === 1 ? "" : "s"}`;
+        $("kpiLatest").textContent = latest ? latest.tag_name : "None";
+        $("kpiLatestSub").textContent = latest
+          ? `${fmtNum(latestDownloads)} downloads (${latest.prerelease ? "pre-release" : "stable"})`
+          : "No releases published";
+
+        renderReleaseChart($("versionChart"), releases);
+        renderBars(
+          $("archDownloads"),
+          [
+            { label: "x64", count: archMap.x64 },
+            { label: "arm64", count: archMap.arm64 },
+            ...(archMap.other > 0 ? [{ label: "other", count: archMap.other }] : []),
+          ]
+        );
+        renderBars(
+          $("assetTotals"),
+          [...assetMap.entries()]
+            .map(([label, count]) => ({ label, count }))
+            .sort((a, b) => b.count - a.count)
+        );
+        $("releaseTableBody").innerHTML = rows.length
+          ? rows.join("")
+          : '<tr><td colspan="5" class="muted">No release assets found.</td></tr>';
+      } catch (err) {
+        $("versionChart").innerHTML = `<div class="notice err">Failed to load GitHub Releases: ${escapeHtml(err.message)}</div>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Refresh GitHub";
+      }
+    }
+
+    async function loadTelemetry(e) {
+      if (e) e.preventDefault();
+      const base = $("workerUrl").value.trim().replace(/\/+$/, "");
+      const token = $("adminToken").value.trim();
+      const status = $("telemetryStatus");
+      const content = $("telemetryContent");
+
+      if (!base || !token) {
+        status.className = "notice err";
+        status.textContent = "Please enter both the Worker URL and ADMIN_TOKEN.";
+        return;
+      }
+
+      sessionStorage.setItem("amplura_worker_url", base);
+      sessionStorage.setItem("amplura_admin_token", token);
+      status.className = "notice";
+      status.textContent = "Loading aggregate telemetry…";
+
+      try {
+        const latestTag = state.releases[0]?.tag_name || "";
+        const statsUrl = latestTag
+          ? `${base}/stats?latest=${encodeURIComponent(latestTag)}`
+          : `${base}/stats`;
+        const res = await fetch(statsUrl, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status} — check URL and ADMIN_TOKEN`);
+        const data = await res.json();
+        state.telemetry = data;
+
+        $("kpiActive").textContent = fmtNum(data.active_30d);
+        $("kpiActiveSub").textContent = `${fmtNum(data.active_7d)} active (7d) · ${fmtNum(data.total_opted_in)} total opted-in`;
+        const ad = data.update_adoption || {};
+        $("kpiAdoption").textContent = ad.total_active_30d > 0 ? `${ad.rate_percent}%` : "—";
+        $("kpiAdoptionSub").textContent = ad.latest_version
+          ? `${fmtNum(ad.on_latest)} / ${fmtNum(ad.total_active_30d)} on ${ad.latest_version} · ${fmtNum(ad.upgraded_from_older)} upgraded`
+          : "No version data yet";
+
+        renderBars(
+          $("telemetryVersions"),
+          (data.version_distribution || []).map((v) => ({ label: v.version, count: v.count })),
+          data.active_30d
+        );
+        const osArch = [
+          ...(data.arch_distribution || []).map((a) => ({ label: `arch:${a.arch}`, count: a.count })),
+          ...(data.os_distribution || []).map((o) => ({ label: `os:${o.os}`, count: o.count })),
+        ];
+        renderBars($("telemetryOsArch"), osArch, data.active_30d);
+        $("telemetryMeta").textContent = `Updated ${data.generated_at} · Aggregate data only; zero IPs or personal identifiers stored.`;
+        status.style.display = "none";
+        content.style.display = "block";
+      } catch (err) {
+        content.style.display = "none";
+        status.style.display = "block";
+        status.className = "notice err";
+        status.textContent = `Failed to load telemetry: ${err.message}`;
+      }
+    }
+
+    $("telemetryForm").addEventListener("submit", loadTelemetry);
+    $("clearTokenBtn").addEventListener("click", () => {
+      sessionStorage.removeItem("amplura_worker_url");
+      sessionStorage.removeItem("amplura_admin_token");
+      $("workerUrl").value = "";
+      $("adminToken").value = "";
+      $("telemetryContent").style.display = "none";
+      $("telemetryStatus").style.display = "block";
+      $("telemetryStatus").className = "notice";
+      $("telemetryStatus").textContent = "Cleared saved session credentials.";
+    });
+    $("refreshBtn").addEventListener("click", loadGitHub);
+    $("themeBtn").addEventListener("click", () => {
+      const next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
+      document.documentElement.setAttribute("data-theme", next);
+    });
+    $("exportBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify({ exported_at: new Date().toISOString(), repo: REPO, ...state }, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `amplura-analytics-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    const savedUrl = sessionStorage.getItem("amplura_worker_url");
+    const savedTok = sessionStorage.getItem("amplura_admin_token");
+    if (savedUrl) $("workerUrl").value = savedUrl;
+    if (savedTok) $("adminToken").value = savedTok;
+    loadGitHub();
+    if (savedUrl && savedTok) loadTelemetry();
+  </script>
+</body>
+</html>

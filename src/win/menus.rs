@@ -2,6 +2,7 @@
 
 use super::app::*;
 use super::audio::Look;
+use super::updater::UpdateState;
 use amplura::buds::Change;
 use amplura::settings::*;
 
@@ -133,12 +134,19 @@ pub fn items(a: &App, menu: &Menu) -> Vec<Item> {
             when.extend(a.rows.iter().map(|r| (r, Start::App(r.key.clone()))).map(|(r, o)| item(&r.name, c.start.as_ref() == Some(&o), Act::ConfigWhen(i, Some(o)))));
             vec![item("Save How Everything Is Now", false, Act::SaveConfig(i)), sub("Start It", when), line(), sub("Delete", vec![item(format!("Delete \u{201C}{}\u{201D}", c.name), false, Act::DeleteConfig(i))])]
         }
-        Menu::More => vec![
-            item("Settings\u{2026}", false, Act::Page(Page::Settings(Tab::General))),
-            item("Earbuds\u{2026}", false, Act::Page(Page::Settings(Tab::Earbuds))),
-            line(),
-            item("Quit Amplura", false, Act::Quit),
-        ],
+        Menu::More => {
+            let mut v = vec![
+                item("Settings\u{2026}", false, Act::Page(Page::Settings(Tab::General))),
+                item("Earbuds\u{2026}", false, Act::Page(Page::Settings(Tab::Earbuds))),
+            ];
+            match &a.update_state {
+                UpdateState::Ready { info, .. } => v.push(item(format!("Install Update ({})\u{2026}", info.tag), false, Act::Page(Page::Settings(Tab::Advanced)))),
+                UpdateState::Available(info) => v.push(item(format!("Update Available ({})\u{2026}", info.tag), false, Act::Page(Page::Settings(Tab::Advanced)))),
+                _ => {}
+            }
+            v.extend([line(), item("Quit Amplura", false, Act::Quit)]);
+            v
+        }
         Menu::Tray => {
             let mut v = vec![item("Mute", a.volume().1, Act::MuteOutput), item("Mute the Microphone", a.input_volume().1, Act::MuteInput), line()];
             v.extend(outputs(a));
@@ -151,7 +159,13 @@ pub fn items(a: &App, menu: &Menu) -> Vec<Item> {
                 Some(_) => item("Stop Recording", false, Act::StopRecording),
                 None => item("Record", false, Act::Record(None)),
             });
-            v.extend([item("Settings\u{2026}", false, Act::Page(Page::Settings(Tab::General))), line(), item("Quit Amplura", false, Act::Quit)]);
+            v.push(item("Settings\u{2026}", false, Act::Page(Page::Settings(Tab::General))));
+            match &a.update_state {
+                UpdateState::Ready { info, .. } => v.push(item(format!("Install Update ({})\u{2026}", info.tag), false, Act::Page(Page::Settings(Tab::Advanced)))),
+                UpdateState::Available(info) => v.push(item(format!("Update Available ({})\u{2026}", info.tag), false, Act::Page(Page::Settings(Tab::Advanced)))),
+                _ => {}
+            }
+            v.extend([line(), item("Quit Amplura", false, Act::Quit)]);
             v
         }
         Menu::Record => {

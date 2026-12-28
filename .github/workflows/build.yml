@@ -18,19 +18,29 @@ jobs:
       - run: rustup target add x86_64-pc-windows-msvc aarch64-pc-windows-msvc
       - run: cargo test --locked
       - run: cargo build --release --locked --target x86_64-pc-windows-msvc
+        env:
+          AMPLURA_TELEMETRY_URL: ${{ vars.AMPLURA_TELEMETRY_URL }}
       - run: cargo build --release --locked --target aarch64-pc-windows-msvc
-      - name: Name the files
+        env:
+          AMPLURA_TELEMETRY_URL: ${{ vars.AMPLURA_TELEMETRY_URL }}
+      - name: Name the files and generate SHA-256 checksums
         shell: bash
         run: |
           mkdir out
           cp target/x86_64-pc-windows-msvc/release/Amplura.exe out/Amplura-x64.exe
           cp target/aarch64-pc-windows-msvc/release/Amplura.exe out/Amplura-arm64.exe
+          cp target/x86_64-pc-windows-msvc/release/amplura-updater.exe out/amplura-updater-x64.exe
+          cp target/aarch64-pc-windows-msvc/release/amplura-updater.exe out/amplura-updater-arm64.exe
+          (cd out && sha256sum *.exe > SHA256SUMS.txt)
+          cat out/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
           name: Amplura-Windows
-          path: out/*.exe
+          path: |
+            out/*.exe
+            out/SHA256SUMS.txt
 
-  # Pushing a tag such as v0.1.0 publishes a release with both files.
+  # Pushing a tag such as v0.1.0 publishes a release with all executables and SHA256SUMS.txt.
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: build
@@ -45,7 +55,7 @@ jobs:
         run: |
           gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 ||
             gh release create "$GITHUB_REF_NAME" --prerelease --generate-notes
-          gh release upload "$GITHUB_REF_NAME" *.exe --clobber
+          gh release upload "$GITHUB_REF_NAME" *.exe SHA256SUMS.txt --clobber
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

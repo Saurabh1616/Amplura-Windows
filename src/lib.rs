@@ -3,3 +3,4 @@ pub mod buds;
 pub mod dsp;
 pub mod settings;
 pub mod spatial;
+pub mod update;

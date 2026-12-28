@@ -340,6 +340,16 @@ pub struct Settings {
     pub told: bool,
     /// Taps and holds saved while they're stopped, by the pair's address.
     pub paused_gestures: BTreeMap<String, BTreeMap<String, u8>>,
+    /// Check GitHub Releases in the background and notify when a newer version is available.
+    pub update_check: bool,
+    /// Download and verify updates automatically (still prompts before replacing the running exe).
+    pub update_auto_download: bool,
+    /// Release tag the user chose to skip notifications for.
+    pub skipped_version: Option<String>,
+    /// Strictly opt-in anonymous telemetry (random ID, version, arch, OS major version only).
+    pub telemetry: bool,
+    /// Random UUID v4 created only when telemetry is enabled and cleared when disabled.
+    pub install_id: Option<String>,
 }
 
 impl Default for Settings {
@@ -348,6 +358,7 @@ impl Default for Settings {
             apps: Default::default(), outputs: Default::default(), names: Default::default(), known: Default::default(), favorites: vec![], hidden: vec![], groups: vec![], group: None,
             presets: vec![], configs: vec![], shortcuts: Default::default(), order: vec![], follow_order: false, hide_virtual: false, spare: None, boost: 1,
             duck: false, scroll: false, messages: true, low_battery: true, big: false, told: false, paused_gestures: Default::default(),
+            update_check: true, update_auto_download: false, skipped_version: None, telemetry: false, install_id: None,
         }
     }
 }
@@ -464,6 +475,10 @@ mod tests {
         let s: Settings = serde_json::from_str(r#"{"apps":{"a":{"volume":0.5}},"new_thing":1}"#).unwrap();
         assert_eq!(s.app("a").volume, 0.5);
         assert!(s.messages);
+        assert!(s.update_check);
+        assert!(!s.update_auto_download);
+        assert!(!s.telemetry);
+        assert!(s.install_id.is_none());
         assert_eq!(serde_json::from_str::<Settings>(&serde_json::to_string(&s).unwrap()).unwrap(), s);
         assert_eq!(s.free_preset_name("rock"), "rock 2");
     }

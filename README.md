@@ -8,6 +8,8 @@ From one icon in the notification area. Free and open source.</p>
 <p align="center">
 <img src="https://img.shields.io/badge/Windows-10%202004%2B%20%C2%B7%2011-5b4bf0" alt="Windows 10 version 2004 or later, and Windows 11">
 <img src="https://img.shields.io/badge/Rust-one%201.5%20MB%20exe-5b4bf0" alt="Written in Rust, one exe of 1.5 MB">
+<a href="https://github.com/Saurabh1616/Amplura-Windows/releases"><img src="https://img.shields.io/github/v/release/Saurabh1616/Amplura-Windows?include_prereleases&color=5b4bf0" alt="Latest release"></a>
+<a href="https://github.com/Saurabh1616/Amplura-Windows/releases"><img src="https://img.shields.io/github/downloads/Saurabh1616/Amplura-Windows/total?color=5b4bf0" alt="Total downloads"></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-5b4bf0" alt="MIT licence"></a>
 </p>
 
@@ -37,7 +39,7 @@ runtime.
 3. The panel opens the first time. After that, click the icon by the clock; it may be behind the **^** arrow.
 4. To start it with Windows, switch on *••• › Settings › General › Open at startup*.
 
-To update, open the new exe. It takes over from the one that's running, with all your settings.
+To update, use *Settings › Advanced › Updates* (checks GitHub Releases, verifies `SHA256SUMS.txt`, and uses the small `amplura-updater` helper to safely swap and roll back if needed), or open the new exe manually—it takes over from the one that's running, with all your settings.
 
 ## What it does
 
@@ -91,7 +93,6 @@ If Amplura crashes, a small second process gives the apps their outputs back. It
   would need a driver.
 - Slide gestures, and moving the earbuds to the phone automatically
 - Audio Units, which are a Mac format
-- Checking for updates
 - Screen readers. The panel can be used with the keyboard (Tab, arrows, Enter), but doesn't describe itself.
 
 ## Links
@@ -157,13 +158,18 @@ as `v0.1.0` also publishes a release.
 | [`docs/PROTOCOLS.md`](docs/PROTOCOLS.md) | The earbuds' protocols, from the Mac app |
 | `src/win/bt.rs` | Bluetooth |
 | `src/win/view.rs`, `gfx.rs`, `menus.rs`, `window.rs` | The panel, drawn with Direct2D |
+| `src/update.rs`, `src/win/updater.rs`, `src/bin/updater.rs` | Update checking, SHA-256 verification, rollback-safe helper exe, and opt-in telemetry |
+| `dashboard/index.html`, `telemetry/` | Standalone admin analytics dashboard and optional Cloudflare Worker + D1 telemetry backend |
 
 Two interfaces of Windows that Amplura uses aren't documented: the ones that set the PC's output and an app's output, as
 Windows' Settings do. If Microsoft changes them, choosing outputs stops working until Amplura is adapted.
 
 ## Privacy and removal
 
-There's no account, tracking or update check. **Network:** only when you look for your headphones' correction, which comes from GitHub.
+- **No account or personal data:** Amplura never collects names, emails, IP addresses, audio data, device names or file paths.
+- **Update checks (on by default, toggleable):** Queries the public GitHub Releases API to notify you of new versions, even when telemetry is off. Updates are verified with SHA-256 (`SHA256SUMS.txt`) and never replace the running app without your click.
+- **Anonymous usage stats (off by default, strictly opt-in):** Under *Settings › Advanced › Privacy*, you may opt in to sending a random UUID v4 install ID, app version, CPU architecture (`x64`/`arm64`) and Windows major version (`win10`/`win11`) once a day. Turning it off immediately deletes the ID from your settings.
+- **Headphone corrections:** Only contacts GitHub when you search for a headphone model in AutoEq.
 
 Settings are in `%APPDATA%\Amplura`. To remove Amplura, choose *Settings › Advanced › Reset*, switch off *Open at startup*,
 quit it, and delete the exe and that folder. Links leave the registry key `HKEY_CURRENT_USER\Software\Classes\amplura`.

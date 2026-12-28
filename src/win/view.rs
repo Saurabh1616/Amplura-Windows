@@ -2,6 +2,7 @@
 
 use super::app::*;
 use super::gfx::*;
+use super::updater::UpdateState;
 use amplura::buds::{Battery, Change, Level, Noise, Side, State, Switch};
 use amplura::settings::*;
 
@@ -753,6 +754,35 @@ fn tab_page(p: &mut Painter, a: &App, tab: Tab, y: f32) -> f32 {
             }
         }
         Tab::Advanced => {
+            l.head("Updates");
+            let (update_sub, btn_label, btn_act) = match &a.update_state {
+                UpdateState::Idle => (format!("Version {} installed", env!("CARGO_PKG_VERSION")), "Check".into(), Act::CheckUpdate),
+                UpdateState::Checking => ("Checking GitHub Releases\u{2026}".into(), "Checking\u{2026}".into(), Act::CheckUpdate),
+                UpdateState::UpToDate => (format!("Version {} is up to date", env!("CARGO_PKG_VERSION")), "Check".into(), Act::CheckUpdate),
+                UpdateState::Available(info) => (format!("{} is available (SHA-256 verified before install)", info.tag), format!("Download {}", info.tag), Act::DownloadUpdate),
+                UpdateState::Downloading(info) => (format!("Downloading and verifying {}\u{2026}", info.tag), "Downloading\u{2026}".into(), Act::CheckUpdate),
+                UpdateState::Ready { info, .. } => (format!("{} verified and ready. Click to restart and install.", info.tag), "Install & Restart".into(), Act::InstallUpdate),
+                UpdateState::Error(msg) => (msg.clone(), "Retry".into(), Act::CheckUpdate),
+            };
+            l.button("up", "Software update", &update_sub, &btn_label, btn_act);
+            if matches!(a.update_state, UpdateState::Available(_)) {
+                l.button("x", "Skip this version", "Hide notification for this release", "Skip", Act::SkipUpdate);
+            }
+            l.switch("follow", "Check for updates automatically", "Uses GitHub Releases API even when telemetry is off", s.update_check, Act::Settings(|s| s.update_check = !s.update_check));
+            l.switch("down", "Download updates automatically", "Verifies SHA-256 first, then asks before restarting", s.update_auto_download, Act::Settings(|s| s.update_auto_download = !s.update_auto_download));
+            l.button("list", "Release notes on GitHub", "", "Open", Act::Open("releases"));
+            l.head("Privacy");
+            let tel_note = match (s.telemetry, amplura::update::TELEMETRY_ENDPOINT.is_some(), &s.install_id) {
+                (false, _, _) => "Off. Sends nothing unless you turn this on.",
+                (true, false, _) => "Endpoint not configured in this build yet.",
+                (true, true, Some(_)) => "Sends only a random ID, version, CPU type and Windows version.",
+                (true, true, None) => "Starting anonymous opt-in stats.",
+            };
+            l.switch("person", "Share anonymous usage stats", tel_note, s.telemetry, Act::ToggleTelemetry);
+            if let (true, Some(id)) = (s.telemetry, &s.install_id) {
+                l.note(&format!("Anonymous install ID: {}\u{2026} (cleared immediately if turned off)", &id[..id.len().min(8)]));
+            }
+            l.head("Tools");
             l.button("list", "Settings file", "In Amplura\u{2019}s folder under AppData", "Show", Act::Open("folder"));
             l.button("speaker", "Windows\u{2019} sound settings", "", "Open", Act::Open("ms-settings:sound"));
             l.button("cube", "Check effects on this PC", "Plays a test sound nobody hears and listens for it", "Check", Act::Open("check"));
