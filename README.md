@@ -21,9 +21,13 @@ From one icon in the notification area. Free and open source.</p>
 <a href="#earbuds">Earbuds</a> · <a href="#build-it">Build</a> · <a href="#credits">Credits</a>
 </p>
 
-<p align="center"><img src="docs/images/full.png" width="560" alt="The full panel: system volumes, a mixer for every app with one app's effects open, 3D Sound and the earbuds"></p>
+<p align="center">
+  <a href="https://saurabh1616.github.io/Amplura-Windows/#demo">
+    <img src="docs/assets/01-amplura-hero.png" width="840" alt="Amplura for Windows overview — click to watch the demo video">
+  </a>
+</p>
 
-<p align="center"><sub>The real app with simulated devices, pictured in Wine, which draws edges rougher than Windows.</sub></p>
+<p align="center"><sub>▶ <a href="https://saurabh1616.github.io/Amplura-Windows/#demo"><b>Watch the demo video</b></a> · or open <a href="docs/assets/amplura-windows-demo.mp4">amplura-windows-demo.mp4</a></sub></p>
 
 This is an unofficial port of [Amplura for Mac](https://github.com/amarsakore/Amplura) by
 [amarsakore](https://github.com/amarsakore), written anew in Rust on Windows' own interfaces. There's no installer, driver or
@@ -61,9 +65,11 @@ To update, use *Settings › Advanced › Updates* (checks GitHub Releases, veri
 Click the icon for the panel, right-click it for the menu, and middle-click it to mute. The panel's **–** button puts it away,
 and the icon brings it back as you left it.
 
-| Small panel | Light | Settings |
-|---|---|---|
-| <img src="docs/images/small.png" width="200" alt="The small panel"> | <img src="docs/images/light.png" width="330" alt="The full panel in light mode"> | <img src="docs/images/settings.png" width="330" alt="Settings for outputs, the spare output and groups"> |
+| Dark panel | Light panel |
+|:---:|:---:|
+| <img src="docs/assets/04-amplura-native-panel.png" width="380" alt="The full panel in dark mode"> | <img src="docs/images/light.png" width="380" alt="The full panel in light mode"> |
+| **Compact panel** | **Outputs &amp; groups** |
+| <img src="docs/images/small.png" width="230" alt="The small panel"> | <img src="docs/images/settings.png" width="380" alt="Settings for outputs, the spare output and groups"> |
 
 ## Effects need a spare output
 
@@ -82,6 +88,9 @@ sound that's protected against copying can't be picked up.
 
 If Amplura crashes, a small second process gives the apps their outputs back. It only runs while an app has effects.
 
+<p align="center"><img src="docs/assets/02-amplura-effects-eq.png" width="840" alt="Per-app audio effects and 10-band equalizer with 23 presets and AutoEq"></p>
+<p align="center"><sub>Per-app effects, Extra loud up to 4×, 10-band EQ with 23 presets, and AutoEq headphone corrections.</sub></p>
+
 ## Earbuds
 
 | Brand | Control |
@@ -93,6 +102,9 @@ If Amplura crashes, a small second process gives the apps their outputs back. It
 | All others | Battery, connect and disconnect |
 
 "Full" means what the Mac app's driver does for that model, except for the gaps below.
+
+<p align="center"><img src="docs/assets/03-amplura-earbuds-automation.png" width="840" alt="Earbuds settings, output priority and groups, global shortcuts, and compact mode"></p>
+<p align="center"><sub>Earbud gestures and ANC, output priority &amp; groups, global shortcuts, and compact tray mode.</sub></p>
 
 ## Not in the Windows version yet
 
