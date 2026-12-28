@@ -3,6 +3,7 @@
 use super::audio::*;
 use super::bt::Buds;
 use super::engine::*;
+use super::updater::UpdateState;
 use amplura::buds::{Change, Noise, Side, Switch};
 use amplura::dsp::ChainValues;
 use amplura::settings::*;
@@ -118,6 +119,11 @@ pub enum Act {
     Reconnect,
     StopGestures(bool),
     Open(&'static str),
+    CheckUpdate,
+    DownloadUpdate,
+    InstallUpdate,
+    SkipUpdate,
+    ToggleTelemetry,
     ResetAll,
     Quit,
 }
@@ -212,6 +218,7 @@ pub struct App {
     pub taken: Vec<String>,
     pub profiles: Vec<(String, String, String)>,
     pub finding: bool,
+    pub update_state: UpdateState,
     pub message: Option<String>,
     pub balloon: Option<(String, String)>,
     pub demo: bool,
@@ -277,7 +284,7 @@ impl App {
             engine: Engine::default(), wants: vec![], spare: None, bad: BTreeSet::new(), unheard: HashMap::new(), astray: HashMap::new(), stuck: BTreeSet::new(), tree: Default::default(),
             retry_at: None, release_at: None, guard: None, mutes: HashMap::new(), slow: BTreeSet::new(), call_since: None, call_over: None, ducked: false, recorder: None, recorded: None,
             output_peak: 0.0, buds: Buds::new(target), warned: BTreeMap::new(), started: None, page: Page::Main, open: None, bands: None, bands_buds: false,
-            pinned: false, typing: None, learning: None, shortcuts_changed: true, taken: vec![], profiles: vec![], finding: false, message: None, balloon: None, demo,
+            pinned: false, typing: None, learning: None, shortcuts_changed: true, taken: vec![], profiles: vec![], finding: false, update_state: UpdateState::Idle, message: None, balloon: None, demo,
         };
         if demo {
             app.show_demo();

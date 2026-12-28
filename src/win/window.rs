@@ -4,10 +4,12 @@ use super::app::*;
 use super::audio::WM_AUDIO;
 use super::bt::WM_BUDS;
 use super::gfx::*;
-use super::{check, icons, menus, net, view};
+use super::{check, icons, menus, net, updater, view};
 use amplura::settings::*;
+use amplura::update::{ReleaseInfo, RELEASES_PAGE_URL};
 use std::cell::RefCell;
 use std::ffi::c_void;
+use std::path::PathBuf;
 use std::sync::mpsc;
 use windows::core::*;
 use windows::Win32::Foundation::*;
@@ -32,12 +34,17 @@ const HUD: usize = 3;
 /// Tries again to show the icon.
 const ICON: usize = 77;
 const SYNC: usize = 4;
+const UPDATE_TIMER: usize = 5;
+const TELEMETRY_TIMER: usize = 6;
+const DAY_MS: u32 = 86_400_000;
 
 /// Answers of threads.
 pub enum News {
     Index(Vec<(String, String, String)>),
     Profile(Who, Option<HeadphoneProfile>),
     Check(String),
+    UpdateCheck(Result<Option<ReleaseInfo>, String>),
+    UpdateDownloaded(ReleaseInfo, Result<(PathBuf, PathBuf, String), String>),
 }
 
 /// What has to wait until the state is let go of, as Windows calls back in meanwhile.
@@ -46,6 +53,7 @@ enum Then {
     Close,
     Drag,
     File(Who),
+    InstallUpdate(PathBuf, PathBuf, String),
     Quit,
 }
 
@@ -364,9 +372,46 @@ impl Ui {
                     target.post(WM_NEWS, 0, 0);
                 });
             }
+            Act::Open("releases") => {
+                let url = HSTRING::from(RELEASES_PAGE_URL);
+                unsafe { ShellExecuteW(None, w!("open"), &url, None, None, SW_SHOWNORMAL) };
+            }
             Act::Open(what) => {
                 let what = if what == "folder" { HSTRING::from(folder().as_os_str()) } else { HSTRING::from(what) };
                 unsafe { ShellExecuteW(None, w!("open"), &what, None, None, SW_SHOWNORMAL) };
+            }
+            Act::CheckUpdate => self.start_update_check(true),
+            Act::DownloadUpdate => {
+                if let updater::UpdateState::Available(info) = self.app.update_state.clone() {
+                    self.start_update_download(info);
+                }
+            }
+            Act::InstallUpdate => {
+                if let updater::UpdateState::Ready { exe_path, helper_path, sha256, .. } = self.app.update_state.clone() {
+                    self.then.push(Then::InstallUpdate(exe_path, helper_path, sha256));
+                }
+            }
+            Act::SkipUpdate => {
+                if let updater::UpdateState::Available(info) = &self.app.update_state {
+                    self.app.settings.skipped_version = Some(info.tag.clone());
+                    self.app.update_state = updater::UpdateState::UpToDate;
+                    self.app.touch();
+                    self.app.say("Skipped this version");
+                }
+            }
+            Act::ToggleTelemetry => {
+                self.app.settings.telemetry = !self.app.settings.telemetry;
+                if self.app.settings.telemetry {
+                    if self.app.settings.install_id.is_none() {
+                        self.app.settings.install_id = Some(updater::generate_install_id());
+                    }
+                    unsafe { SetTimer(Some(self.window), TELEMETRY_TIMER, 5_000, None) };
+                } else {
+                    // Wipe the anonymous ID immediately when telemetry is turned off.
+                    self.app.settings.install_id = None;
+                    unsafe { KillTimer(Some(self.window), TELEMETRY_TIMER).ok() };
+                }
+                self.app.touch();
             }
             Act::Profile(w, i) => {
                 let Some((name, _, path)) = self.app.profiles.get(i).cloned() else { return };
@@ -412,6 +457,43 @@ impl Ui {
         });
     }
 
+    fn start_update_check(&mut self, manual: bool) {
+        if self.app.demo || matches!(self.app.update_state, updater::UpdateState::Checking | updater::UpdateState::Downloading(_)) {
+            return;
+        }
+        if manual {
+            self.app.settings.skipped_version = None;
+            self.app.touch();
+        }
+        self.app.update_state = updater::UpdateState::Checking;
+        let (tell, target) = (self.tell.clone(), self.app.target());
+        std::thread::spawn(move || {
+            tell.send(News::UpdateCheck(updater::check_latest())).ok();
+            target.post(WM_NEWS, 0, 0);
+        });
+    }
+
+    fn start_update_download(&mut self, info: ReleaseInfo) {
+        self.app.update_state = updater::UpdateState::Downloading(info.clone());
+        let (tell, target) = (self.tell.clone(), self.app.target());
+        std::thread::spawn(move || {
+            let res = updater::download_and_verify(&info);
+            tell.send(News::UpdateDownloaded(info, res)).ok();
+            target.post(WM_NEWS, 0, 0);
+        });
+    }
+
+    fn send_telemetry_if_opted_in(&self) {
+        if self.app.demo || !self.app.settings.telemetry {
+            return;
+        }
+        let Some(id) = self.app.settings.install_id.clone() else { return };
+        let build = build_number();
+        std::thread::spawn(move || {
+            let _ = updater::send_telemetry(&id, build);
+        });
+    }
+
     fn read_news(&mut self) {
         while let Ok(n) = self.news.try_recv() {
             match n {
@@ -423,6 +505,36 @@ impl Ui {
                     self.app.open = Some(w);
                 }
                 News::Check(t) => self.app.say(t),
+                News::UpdateCheck(Ok(None)) => self.app.update_state = updater::UpdateState::UpToDate,
+                News::UpdateCheck(Ok(Some(info))) => {
+                    if self.app.settings.skipped_version.as_deref() == Some(info.tag.as_str()) {
+                        self.app.update_state = updater::UpdateState::UpToDate;
+                    } else if self.app.settings.update_auto_download {
+                        self.start_update_download(info);
+                    } else {
+                        if self.app.settings.messages {
+                            self.app.balloon = Some((
+                                format!("Amplura {} available", info.tag),
+                                "Open Settings \u{203A} Advanced to review, download and install it.".into(),
+                            ));
+                        }
+                        self.app.update_state = updater::UpdateState::Available(info);
+                    }
+                }
+                News::UpdateCheck(Err(e)) => self.app.update_state = updater::UpdateState::Error(e),
+                News::UpdateDownloaded(info, Ok((exe_path, helper_path, sha256))) => {
+                    if self.app.settings.messages {
+                        self.app.balloon = Some((
+                            format!("Amplura {} ready to install", info.tag),
+                            "Verified with SHA-256. Open Settings \u{203A} Advanced and click Install & Restart.".into(),
+                        ));
+                    }
+                    self.app.update_state = updater::UpdateState::Ready { info, exe_path, helper_path, sha256 };
+                }
+                News::UpdateDownloaded(_, Err(e)) => {
+                    self.app.say("Update download failed");
+                    self.app.update_state = updater::UpdateState::Error(e);
+                }
             }
         }
         self.done();
@@ -782,6 +894,42 @@ fn after(t: Then) {
                 }
             });
         }
+        Then::InstallUpdate(staged_exe, helper_exe, sha256) => {
+            let Some(w) = with(|u| u.window) else { return };
+            let Ok(target_exe) = std::env::current_exe() else { return };
+            // Verify the staged binary before tearing down audio routing or the tray icon.
+            let precheck = std::fs::read(&staged_exe)
+                .map_err(|e| format!("Couldn\u{2019}t read staged update: {e}"))
+                .and_then(|b| {
+                    if amplura::update::verify_sha256(&b, &sha256) {
+                        Ok(())
+                    } else {
+                        Err("Staged update failed SHA-256 verification".into())
+                    }
+                });
+            if let Err(e) = precheck {
+                with(|u| {
+                    u.app.update_state = updater::UpdateState::Error(e);
+                    u.done();
+                });
+                return;
+            }
+            // Safely release any audio routing before handing off to the helper exe.
+            with(|u| {
+                u.app.finish(false);
+                u.tray(|_| {}, NIM_DELETE);
+            });
+            match updater::spawn_helper(&target_exe, &staged_exe, &helper_exe, &sha256) {
+                Ok(()) => unsafe { DestroyWindow(w).ok() },
+                Err(e) => {
+                    with(|u| {
+                        u.app.update_state = updater::UpdateState::Error(e);
+                        u.show_icon(true);
+                        u.done();
+                    });
+                }
+            }
+        }
         Then::Quit => {
             let Some((w, left)) = with(|u| {
                 u.modal = true;
@@ -971,6 +1119,16 @@ fn handle(u: &mut Ui, m: u32, w: WPARAM, l: LPARAM) -> Option<LRESULT> {
                 u.done();
             }
             ICON => u.show_icon(true),
+            UPDATE_TIMER => {
+                unsafe { SetTimer(Some(u.window), UPDATE_TIMER, DAY_MS, None) };
+                if u.app.settings.update_check {
+                    u.start_update_check(false);
+                }
+            }
+            TELEMETRY_TIMER => {
+                unsafe { SetTimer(Some(u.window), TELEMETRY_TIMER, DAY_MS, None) };
+                u.send_telemetry_if_opted_in();
+            }
             HUD => {
                 unsafe {
                     KillTimer(Some(u.window), HUD).ok();
@@ -1154,6 +1312,16 @@ pub fn run(link: Option<String>, demo: bool, page: Option<&str>, replaced: bool)
         }
         if !demo {
             register_links();
+            if ui.app.settings.update_check {
+                SetTimer(Some(ui.window), UPDATE_TIMER, 15_000, None);
+            }
+            if ui.app.settings.telemetry {
+                if ui.app.settings.install_id.is_none() {
+                    ui.app.settings.install_id = Some(updater::generate_install_id());
+                    ui.app.touch();
+                }
+                SetTimer(Some(ui.window), TELEMETRY_TIMER, 30_000, None);
+            }
         }
         match page {
             Some("small") => ui.app.settings.big = false,

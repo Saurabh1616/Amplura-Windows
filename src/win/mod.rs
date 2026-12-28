@@ -9,6 +9,7 @@ mod gfx;
 mod icons;
 mod menus;
 mod net;
+mod updater;
 mod view;
 mod window;
 
@@ -32,6 +33,7 @@ pub fn main() {
         _ => {}
     }
     let demo = first == Some("--demo");
+    let updated = first == Some("--updated");
     let link = args.iter().find(|a| a.starts_with("amplura:")).cloned();
     // One Amplura at a time; the second one only passes on what it was asked.
     let _one = unsafe { CreateMutexW(None, false, w!("Local\\Amplura")) };
@@ -43,7 +45,7 @@ pub fn main() {
         return;
     }
     unsafe { windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_APARTMENTTHREADED | windows::Win32::System::Com::COINIT_DISABLE_OLE1DDE).ok().ok() };
-    if let Err(e) = window::run(link, demo, args.get(1).map(String::as_str), replaced) {
+    if let Err(e) = window::run(link, demo, args.get(1).map(String::as_str), replaced || updated) {
         unsafe { windows::Win32::UI::WindowsAndMessaging::MessageBoxW(None, &HSTRING::from(format!("Amplura couldn't start: {e}")), w!("Amplura"), windows::Win32::UI::WindowsAndMessaging::MB_ICONERROR) };
     }
 }

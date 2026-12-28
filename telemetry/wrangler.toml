@@ -1,0 +1,21 @@
+name = "amplura-telemetry"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+
+# Create the D1 database with:
+#   npx wrangler d1 create amplura-telemetry
+# Then replace the database_id below with the ID returned by Wrangler.
+[[d1_databases]]
+binding = "DB"
+database_name = "amplura-telemetry"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+
+[vars]
+# Optional: restrict admin dashboard CORS origin (e.g. "https://stats.example.com").
+# Leave as "*" if opening dashboard/index.html locally from disk.
+ALLOWED_ORIGIN = "*"
+# Repo used to resolve the latest published version for update adoption rate.
+GITHUB_REPO = "Saurabh1616/Amplura-Windows"
+
+# Required secret (set via CLI, never commit it):
+#   npx wrangler secret put ADMIN_TOKEN
