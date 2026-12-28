@@ -54,7 +54,7 @@ jobs:
       - name: Publish, or add the files to a release made on the website
         run: |
           gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 ||
-            gh release create "$GITHUB_REF_NAME" --prerelease --generate-notes
+            gh release create "$GITHUB_REF_NAME" --latest --generate-notes
           gh release upload "$GITHUB_REF_NAME" *.exe SHA256SUMS.txt --clobber
         env:
           GH_TOKEN: ${{ github.token }}
