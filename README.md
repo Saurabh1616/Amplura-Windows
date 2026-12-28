@@ -8,14 +8,17 @@ From one icon in the notification area. Free and open source.</p>
 <p align="center">
 <img src="https://img.shields.io/badge/Windows-10%202004%2B%20%C2%B7%2011-5b4bf0" alt="Windows 10 version 2004 or later, and Windows 11">
 <img src="https://img.shields.io/badge/Rust-one%201.5%20MB%20exe-5b4bf0" alt="Written in Rust, one exe of 1.5 MB">
-<a href="https://github.com/Saurabh1616/Amplura-Windows/releases"><img src="https://img.shields.io/github/v/release/Saurabh1616/Amplura-Windows?include_prereleases&color=5b4bf0" alt="Latest release"></a>
+<a href="https://github.com/Saurabh1616/Amplura-Windows/releases/latest"><img src="https://img.shields.io/github/v/release/Saurabh1616/Amplura-Windows?color=5b4bf0" alt="Latest release"></a>
 <a href="https://github.com/Saurabh1616/Amplura-Windows/releases"><img src="https://img.shields.io/github/downloads/Saurabh1616/Amplura-Windows/total?color=5b4bf0" alt="Total downloads"></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-5b4bf0" alt="MIT licence"></a>
 </p>
 
 <p align="center">
+<a href="https://saurabh1616.github.io/Amplura-Windows/"><b>Website &amp; Demo</b></a> ·
+<a href="https://github.com/Saurabh1616/Amplura-Windows/releases/latest/download/Amplura-x64.exe"><b>Download x64</b></a> ·
+<a href="https://github.com/Saurabh1616/Amplura-Windows/releases/latest/download/Amplura-arm64.exe"><b>Download ARM64</b></a> ·
 <a href="#install">Install</a> · <a href="#what-it-does">Features</a> · <a href="#effects-need-a-spare-output">Effects</a> ·
-<a href="#earbuds">Earbuds</a> · <a href="#build-it">Build</a> · <a href="#how-its-made">How it's made</a> · <a href="#credits">Credits</a>
+<a href="#earbuds">Earbuds</a> · <a href="#build-it">Build</a> · <a href="#credits">Credits</a>
 </p>
 
 <p align="center"><img src="docs/images/full.png" width="560" alt="The full panel: system volumes, a mixer for every app with one app's effects open, 3D Sound and the earbuds"></p>
@@ -32,12 +35,16 @@ runtime.
 
 ## Install
 
-1. Get the exe: from the [releases](../../releases) if there is one, from the latest run under [Actions](../../actions) (you
-   need to be signed in to GitHub), or [build it yourself](#build-it).
-2. Put it where it can stay, such as a folder of its own, and open it. It isn't signed, so Windows may warn you: choose
+Visit the [Amplura download page](https://saurabh1616.github.io/Amplura-Windows/) or grab the latest exe directly:
+
+- **Intel / AMD (most PCs):** [Amplura-x64.exe](https://github.com/Saurabh1616/Amplura-Windows/releases/latest/download/Amplura-x64.exe)
+- **Windows on ARM (Snapdragon):** [Amplura-arm64.exe](https://github.com/Saurabh1616/Amplura-Windows/releases/latest/download/Amplura-arm64.exe)
+- Or browse [all releases](../../releases) / [Actions](../../actions) (signed in to GitHub), or [build it yourself](#build-it).
+
+1. Put the exe where it can stay, such as a folder of its own, and open it. It isn't signed, so Windows may warn you: choose
    *More info › Run anyway*.
-3. The panel opens the first time. After that, click the icon by the clock; it may be behind the **^** arrow.
-4. To start it with Windows, switch on *••• › Settings › General › Open at startup*.
+2. The panel opens the first time. After that, click the icon by the clock; it may be behind the **^** arrow.
+3. To start it with Windows, switch on *••• › Settings › General › Open at startup*.
 
 To update, use *Settings › Advanced › Updates* (checks GitHub Releases, verifies `SHA256SUMS.txt`, and uses the small `amplura-updater` helper to safely swap and roll back if needed), or open the new exe manually—it takes over from the one that's running, with all your settings.
 

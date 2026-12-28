@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Amplura for Windows — Per-app volume, effects &amp; earbud control</title>
+  <meta name="description" content="Per-app volume, output routing, 10-band EQ, 3D Sound, AutoEq headphone corrections, and earbud controls on Windows 10 &amp; 11. Free, open source, single 1.5 MB Rust exe.">
+  <meta property="og:title" content="Amplura for Windows">
+  <meta property="og:description" content="Your Windows audio, finally under control. Free &amp; open source Rust app with no installer or driver.">
+  <meta property="og:image" content="assets/01-amplura-hero.png">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="images/icon.png" type="image/png">
+  <style>
+    :root {
+      --bg: #07080d;
+      --bg-elev: #0f1119;
+      --surface: rgba(255, 255, 255, 0.035);
+      --surface-hover: rgba(255, 255, 255, 0.06);
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text: #f3f4fa;
+      --dim: #9aa1b8;
+      --accent: #5b4bf0;
+      --accent-bright: #8a7bff;
+      --accent-glow: rgba(91, 75, 240, 0.34);
+      --ok: #38c172;
+      --warn: #f59e0b;
+      --radius: 16px;
+      --sans: "Segoe UI Variable Display", "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background:
+        radial-gradient(900px 520px at 14% -4%, rgba(91, 75, 240, 0.24), transparent 62%),
+        radial-gradient(760px 440px at 88% 8%, rgba(138, 123, 255, 0.12), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    img, video { max-width: 100%; display: block; }
+
+    .container {
+      width: min(1140px, calc(100% - 40px));
+      margin: 0 auto;
+    }
+
+    /* Nav */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      background: rgba(7, 8, 13, 0.72);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      height: 64px;
+    }
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 650;
+      font-size: 15px;
+      letter-spacing: -0.01em;
+    }
+    .nav-brand img {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      font-size: 13.5px;
+      color: var(--dim);
+    }
+    .nav-links a:hover { color: var(--text); }
+    .nav-cta {
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #fff !important;
+      font-weight: 600;
+      font-size: 13px;
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .nav-cta:hover { filter: brightness(1.1); transform: translateY(-1px); }
+
+    /* Hero */
+    .hero {
+      padding: 64px 0 42px;
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      align-items: center;
+      gap: 44px;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      font-size: 12.5px;
+      color: var(--dim);
+      margin-bottom: 20px;
+    }
+    .eyebrow .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 10px rgba(56, 193, 114, 0.7);
+    }
+    .hero h1 {
+      margin: 0;
+      font-size: clamp(36px, 5.2vw, 56px);
+      line-height: 1.06;
+      letter-spacing: -0.03em;
+      font-weight: 750;
+    }
+    .hero h1 .grad {
+      background: linear-gradient(110deg, #b5abff 0%, #6d5eff 55%, #9c8cff 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .hero-copy {
+      margin: 18px 0 28px;
+      font-size: 16.5px;
+      color: var(--dim);
+      max-width: 52ch;
+    }
+
+    /* Download Card */
+    .downloads {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .dl-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 13px 20px;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      min-width: 215px;
+      transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+    }
+    .dl-btn:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent-bright);
+      background: var(--surface-hover);
+    }
+    .dl-btn.primary {
+      background: linear-gradient(135deg, var(--accent) 0%, #4b3bd6 100%);
+      border-color: rgba(181, 171, 255, 0.35);
+      box-shadow: 0 12px 30px -10px var(--accent-glow);
+    }
+    .dl-btn.primary:hover {
+      filter: brightness(1.07);
+      box-shadow: 0 16px 36px -10px rgba(91, 75, 240, 0.5);
+    }
+    .dl-icon {
+      width: 20px;
+      height: 20px;
+      flex: 0 0 auto;
+      opacity: 0.95;
+    }
+    .dl-text { display: flex; flex-direction: column; line-height: 1.25; }
+    .dl-title { font-weight: 650; font-size: 14.5px; }
+    .dl-meta { font-size: 12px; opacity: 0.78; font-family: var(--mono); }
+    .rec-tag {
+      position: absolute;
+      top: -9px;
+      right: 12px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #fff;
+      color: #2f2396;
+      display: none;
+    }
+    .dl-btn.recommended .rec-tag { display: inline-block; }
+
+    .dl-sub {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 16px;
+      font-size: 12.5px;
+      color: var(--dim);
+    }
+    .dl-sub a {
+      text-decoration: underline;
+      text-decoration-color: rgba(154, 161, 184, 0.45);
+      text-underline-offset: 3px;
+    }
+    .dl-sub a:hover { color: var(--text); }
+
+    .stats-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 26px;
+      max-width: 470px;
+    }
+    .stat {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .stat-val { font-size: 19px; font-weight: 700; letter-spacing: -0.02em; }
+    .stat-lbl { font-size: 11.5px; color: var(--dim); }
+
+    /* Hero media */
+    .hero-visual {
+      position: relative;
+    }
+    .hero-frame {
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elev);
+      box-shadow: 0 30px 80px -24px rgba(0, 0, 0, 0.75), 0 0 80px -30px var(--accent-glow);
+    }
+    .hero-frame img {
+      width: 100%;
+      height: auto;
+    }
+
+    /* Sections */
+    section {
+      padding: 58px 0;
+    }
+    .section-kicker {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--accent-bright);
+      margin-bottom: 8px;
+    }
+    .section-title {
+      font-size: clamp(24px, 3vw, 34px);
+      letter-spacing: -0.025em;
+      margin: 0 0 10px;
+      font-weight: 700;
+    }
+    .section-lead {
+      margin: 0 0 28px;
+      color: var(--dim);
+      max-width: 60ch;
+      font-size: 15.5px;
+    }
+
+    /* Video showcase */
+    .video-shell {
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid var(--border-strong);
+      background: #05060a;
+      box-shadow: 0 26px 70px -26px rgba(0, 0, 0, 0.85);
+    }
+    .video-shell video {
+      width: 100%;
+      display: block;
+      aspect-ratio: 16 / 9;
+      background: #05060a;
+    }
+
+    /* Install steps */
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 16px;
+    }
+    .step {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+    .step-num {
+      display: inline-grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: rgba(91, 75, 240, 0.18);
+      color: var(--accent-bright);
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+    .step h3 { margin: 0 0 6px; font-size: 15.5px; }
+    .step p { margin: 0; font-size: 13.5px; color: var(--dim); }
+    .step code {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.07);
+      padding: 1px 5px;
+      border-radius: 5px;
+    }
+
+    .callout {
+      margin-top: 18px;
+      padding: 14px 18px;
+      border-radius: 12px;
+      border: 1px solid rgba(245, 158, 11, 0.28);
+      background: rgba(245, 158, 11, 0.07);
+      color: #f7deb0;
+      font-size: 13.5px;
+    }
+    .callout strong { color: #ffd17d; }
+
+    /* Gallery */
+    .promo-grid {
+      display: grid;
+      gap: 20px;
+    }
+    .promo-card {
+      margin: 0;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elev);
+    }
+    .promo-card img { width: 100%; height: auto; }
+    .promo-card figcaption {
+      padding: 12px 16px;
+      font-size: 13px;
+      color: var(--dim);
+      border-top: 1px solid var(--border);
+    }
+
+    .shots-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-top: 20px;
+    }
+    .shot {
+      margin: 0;
+      border-radius: var(--radius);
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      display: flex;
+      flex-direction: column;
+    }
+    .shot-img {
+      padding: 14px;
+      display: grid;
+      place-items: center;
+      background: #0a0c12;
+      flex: 1;
+    }
+    .shot-img img {
+      max-height: 360px;
+      width: auto;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .shot figcaption {
+      padding: 10px 14px;
+      font-size: 12.5px;
+      color: var(--dim);
+      border-top: 1px solid var(--border);
+    }
+
+    /* Features */
+    .features {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+    .feature {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+    .feature h3 { margin: 0 0 6px; font-size: 15.5px; }
+    .feature p { margin: 0; font-size: 13.5px; color: var(--dim); }
+
+    /* Earbuds & Privacy */
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 18px;
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+    }
+    .panel h3 { margin: 0 0 12px; font-size: 16px; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(91, 75, 240, 0.16);
+      border: 1px solid rgba(138, 123, 255, 0.25);
+      color: #d7d2ff;
+      font-size: 12.5px;
+      font-weight: 500;
+    }
+    .panel ul {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--dim);
+      font-size: 13.5px;
+    }
+    .panel li { margin-bottom: 6px; }
+    .panel li strong { color: var(--text); }
+
+    /* Release Notes box */
+    details.notes {
+      margin-top: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 13px;
+      color: var(--dim);
+    }
+    details.notes summary {
+      cursor: pointer;
+      color: var(--text);
+      font-weight: 600;
+      user-select: none;
+    }
+    details.notes pre {
+      margin: 10px 0 0;
+      white-space: pre-wrap;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--dim);
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 28px 0 44px;
+      font-size: 13px;
+      color: var(--dim);
+    }
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 18px; }
+    .footer-links a:hover { color: var(--text); }
+
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: 1fr; padding-top: 40px; }
+      .nav-links a:not(.nav-cta) { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .dl-btn, .nav-cta { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <nav>
+    <div class="container nav-inner">
+      <a class="nav-brand" href="#top">
+        <img src="images/icon.png" alt="Amplura icon">
+        <span>Amplura for Windows</span>
+      </a>
+      <div class="nav-links">
+        <a href="#demo">Demo</a>
+        <a href="#install">Install</a>
+        <a href="#screenshots">Screenshots</a>
+        <a href="#features">Features</a>
+        <a href="https://github.com/Saurabh1616/Amplura-Windows" target="_blank" rel="noopener">GitHub</a>
+        <a class="nav-cta" href="#download">Download</a>
+      </div>
+    </div>
+  </nav>
+
+  <main id="top">
+    <div class="container">
+      <section class="hero" id="download">
+        <div>
+          <div class="eyebrow">
+            <span class="dot"></span>
+            <span id="releaseBadge">Loading latest release…</span>
+          </div>
+          <h1>Your Windows audio,<br><span class="grad">finally under control.</span></h1>
+          <p class="hero-copy">
+            Per-app volume, output routing, 10-band EQ, 3D Sound, AutoEq headphone corrections, and earbud controls — all from one tray icon. Built in Rust with no installer, driver, or runtime.
+          </p>
+
+          <div class="downloads">
+            <a class="dl-btn primary" id="dlX64" href="https://github.com/Saurabh1616/Amplura-Windows/releases/latest/download/Amplura-x64.exe">
+              <span class="rec-tag">Recommended</span>
+              <svg class="dl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>
+              </svg>
+              <span class="dl-text">
+                <span class="dl-title">Download for x64</span>
+                <span class="dl-meta" id="metaX64">Intel / AMD · ~1.5 MB</span>
+              </span>
+            </a>
+
+            <a class="dl-btn" id="dlArm64" href="https://github.com/Saurabh1616/Amplura-Windows/releases/latest/download/Amplura-arm64.exe">
+              <span class="rec-tag">Recommended</span>
+              <svg class="dl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>
+              </svg>
+              <span class="dl-text">
+                <span class="dl-title">Download for ARM64</span>
+                <span class="dl-meta" id="metaArm64">Snapdragon / ARM · ~1.3 MB</span>
+              </span>
+            </a>
+          </div>
+
+          <div class="dl-sub">
+            <span>Windows 10 (2004+) &amp; 11</span>
+            <span>·</span>
+            <a id="releaseNotesLink" href="https://github.com/Saurabh1616/Amplura-Windows/releases" target="_blank" rel="noopener">All releases</a>
+            <span id="checksumWrap" style="display:none;">· <a id="checksumLink" href="#" target="_blank" rel="noopener">SHA256SUMS.txt</a></span>
+            <span>·</span>
+            <a href="https://github.com/Saurabh1616/Amplura-Windows" target="_blank" rel="noopener">MIT Open Source</a>
+          </div>
+
+          <div class="stats-strip">
+            <div class="stat">
+              <div class="stat-val" id="statDownloads">—</div>
+              <div class="stat-lbl">Total downloads</div>
+            </div>
+            <div class="stat">
+              <div class="stat-val" id="statVersion">—</div>
+              <div class="stat-lbl">Latest version</div>
+            </div>
+            <div class="stat">
+              <div class="stat-val">1.5 MB</div>
+              <div class="stat-lbl">Single Rust exe</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-visual">
+          <div class="hero-frame">
+            <img src="assets/04-amplura-native-panel.png" alt="Amplura for Windows native panel showing system volumes, per-app mixer, 3D Sound, and earbud controls">
+          </div>
+        </div>
+      </section>
+
+      <section id="demo">
+        <div class="section-kicker">Video Tour</div>
+        <h2 class="section-title">See Amplura in action</h2>
+        <p class="section-lead">A quick walkthrough of the tray panel, per-app effects, 10-band equalizer, output groups, and earbud controls.</p>
+        <div class="video-shell">
+          <video controls preload="metadata" poster="assets/01-amplura-hero.png" playsinline>
+            <source src="assets/amplura-windows-demo.mp4" type="video/mp4">
+            Your browser does not support embedded video. <a href="assets/amplura-windows-demo.mp4">Download the demo video</a>.
+          </video>
+        </div>
+      </section>
+
+      <section id="install">
+        <div class="section-kicker">Quick Setup</div>
+        <h2 class="section-title">Up and running in 30 seconds</h2>
+        <p class="section-lead">No setup wizard, no background services, and no kernel audio driver required.</p>
+        <div class="steps">
+          <div class="step">
+            <div class="step-num">1</div>
+            <h3>Download the right exe</h3>
+            <p>Choose <code>Amplura-x64.exe</code> for most Intel/AMD PCs, or <code>Amplura-arm64.exe</code> for Windows on ARM.</p>
+          </div>
+          <div class="step">
+            <div class="step-num">2</div>
+            <h3>Put it in a folder &amp; open it</h3>
+            <p>Because the exe isn't code-signed yet, Windows SmartScreen may warn you — click <strong>More info › Run anyway</strong>.</p>
+          </div>
+          <div class="step">
+            <div class="step-num">3</div>
+            <h3>Pin to tray &amp; startup</h3>
+            <p>Click the Amplura icon by the clock (it may sit under <strong>^</strong>). Enable <em>Settings › General › Open at startup</em> if you like.</p>
+          </div>
+          <div class="step">
+            <div class="step-num">4</div>
+            <h3>Automatic updates</h3>
+            <p>Use <em>Settings › Advanced › Updates</em> for SHA-256 verified updates via the rollback-safe <code>amplura-updater</code> helper — or just open a newer exe.</p>
+          </div>
+        </div>
+        <div class="callout">
+          <strong>Early release note:</strong> Amplura's mixer, panel, and effects check work on Windows PCs, while real earbud hardware testing is still ongoing. Start with <em>Settings › Advanced › Check effects on this PC</em>. Effects require a second/spare output (such as your speakers while on headphones, a monitor, or free <a href="https://vb-audio.com/Cable/" target="_blank" rel="noopener" style="text-decoration:underline;">VB-CABLE</a>).
+        </div>
+        <details class="notes" id="releaseNotesBox" style="display:none;">
+          <summary id="releaseNotesSummary">What's new in the latest release</summary>
+          <pre id="releaseNotesBody"></pre>
+        </details>
+      </section>
+
+      <section id="screenshots">
+        <div class="section-kicker">Showcase</div>
+        <h2 class="section-title">Designed to feel native on Windows</h2>
+        <p class="section-lead">Rendered with Direct2D with zero redraws when idle, supporting both dark and light mode plus a compact quick-switch panel.</p>
+
+        <div class="promo-grid">
+          <figure class="promo-card">
+            <img src="assets/01-amplura-hero.png" loading="lazy" alt="Amplura for Windows overview banner">
+            <figcaption>Overview — per-app mixer, compact tray view, and earbud controls in one 1.5 MB Rust executable.</figcaption>
+          </figure>
+          <figure class="promo-card">
+            <img src="assets/02-amplura-effects-eq.png" loading="lazy" alt="Per-app audio effects and 10-band equalizer">
+            <figcaption>Per-app effects — Extra loud up to 4×, 10-band EQ with 23 presets + AutoEq, 3D Sound, even volume, stereo width, and crossfeed.</figcaption>
+          </figure>
+          <figure class="promo-card">
+            <img src="assets/03-amplura-earbuds-automation.png" loading="lazy" alt="Earbud controls, output groups, and global shortcuts">
+            <figcaption>Earbuds &amp; automation — ANC, gestures, output priority order, multi-output groups, global hotkeys, and <code>amplura://</code> links.</figcaption>
+          </figure>
+        </div>
+
+        <div class="shots-grid">
+          <figure class="shot">
+            <div class="shot-img"><img src="images/small.png" loading="lazy" alt="Compact panel screenshot"></div>
+            <figcaption>Compact mode for quick output switching and ANC.</figcaption>
+          </figure>
+          <figure class="shot">
+            <div class="shot-img"><img src="images/light.png" loading="lazy" alt="Full panel in light mode"></div>
+            <figcaption>Full panel in light mode.</figcaption>
+          </figure>
+          <figure class="shot">
+            <div class="shot-img"><img src="images/settings.png" loading="lazy" alt="Settings outputs and groups screenshot"></div>
+            <figcaption>Outputs, spare output selection, and multi-output groups.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section id="features">
+        <div class="section-kicker">Capabilities</div>
+        <h2 class="section-title">Everything you need, nothing bloated</h2>
+        <p class="section-lead">Plain volume, mute, and routing are handled by Windows itself — Amplura only touches audio for apps where you enable effects.</p>
+        <div class="features">
+          <div class="feature">
+            <h3>Per-app mixer</h3>
+            <p>Volume, mute, level meters, output routing, output groups, microphone controls, and Windows alerts in one tray popover.</p>
+          </div>
+          <div class="feature">
+            <h3>10-band EQ &amp; effects</h3>
+            <p>Boost, Extra loud up to 4×, 23 EQ presets plus custom presets, 3D Sound, even volume, stereo width, mono, balance, crossfeed, and AutoEq.</p>
+          </div>
+          <div class="feature">
+            <h3>Earbud controls</h3>
+            <p>Noise control, battery levels, onboard EQ, gestures, find earbuds, and fit check for supported Bluetooth models.</p>
+          </div>
+          <div class="feature">
+            <h3>Automation &amp; recording</h3>
+            <p>Quick configs triggered by output or app, global shortcuts, call ducking, timed mutes, <code>amplura://</code> links, and WAV recording to <em>Music\Amplura</em>.</p>
+          </div>
+          <div class="feature">
+            <h3>Crash-safe &amp; light</h3>
+            <p>A tiny guard process restores app outputs if Amplura crashes. Graphics memory is freed when the panel closes.</p>
+          </div>
+          <div class="feature">
+            <h3>Privacy-first updates</h3>
+            <p>SHA-256 verified updates with rollback protection. Anonymous usage stats are strictly <strong>opt-in</strong> (off by default) with zero IP or PII collection.</p>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div class="two-col">
+          <div class="panel">
+            <h3>Supported Earbuds</h3>
+            <div class="pill-row">
+              <span class="pill">OnePlus</span>
+              <span class="pill">Oppo</span>
+              <span class="pill">Realme</span>
+              <span class="pill">Dizo</span>
+              <span class="pill">Samsung Galaxy Buds</span>
+              <span class="pill">Sony</span>
+              <span class="pill">Nothing</span>
+              <span class="pill">CMF</span>
+            </div>
+            <ul>
+              <li>Full driver protocols ported from <a href="https://github.com/amarsakore/Amplura" target="_blank" rel="noopener" style="text-decoration:underline;">Amplura for Mac</a>.</li>
+              <li>Other Bluetooth earbuds still get battery, connect, and disconnect controls.</li>
+            </ul>
+          </div>
+          <div class="panel">
+            <h3>Privacy &amp; Removal</h3>
+            <ul>
+              <li><strong>No account or tracking:</strong> never collects names, emails, IPs, audio data, device names, or file paths.</li>
+              <li><strong>Update checks:</strong> uses GitHub Releases API (toggleable in Settings) and works even with telemetry off.</li>
+              <li><strong>Opt-in telemetry:</strong> off by default; sends only a random UUID v4 (wiped if disabled), version, CPU type, and Windows major version.</li>
+              <li><strong>Clean removal:</strong> reset in Settings, turn off startup, quit, and delete the exe + <code>%APPDATA%\Amplura</code>.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <span>Unofficial Rust port of <a href="https://github.com/amarsakore/Amplura" target="_blank" rel="noopener" style="text-decoration:underline;">Amplura for Mac</a> by amarsakore · MIT License</span>
+      <div class="footer-links">
+        <a href="https://github.com/Saurabh1616/Amplura-Windows" target="_blank" rel="noopener">Source Code</a>
+        <a href="https://github.com/Saurabh1616/Amplura-Windows/releases" target="_blank" rel="noopener">Releases</a>
+        <a href="https://github.com/Saurabh1616/Amplura-Windows/issues" target="_blank" rel="noopener">Report an Issue</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const REPO = "Saurabh1616/Amplura-Windows";
+    const fmtSize = (b) => b >= 1048576 ? (b / 1048576).toFixed(2) + " MB" : (b / 1024).toFixed(0) + " KB";
+    const fmtNum = (n) => Number(n || 0).toLocaleString();
+
+    async function detectArch() {
+      try {
+        if (navigator.userAgentData?.getHighEntropyValues) {
+          const hints = await navigator.userAgentData.getHighEntropyValues(["architecture"]);
+          if (/arm/i.test(hints.architecture || "")) return "arm64";
+          if (/x86/i.test(hints.architecture || "")) return "x64";
+        }
+      } catch {}
+      const ua = navigator.userAgent || "";
+      if (/ARM64|aarch64/i.test(ua)) return "arm64";
+      return "x64";
+    }
+
+    async function loadReleases() {
+      try {
+        const res = await fetch(`https://api.github.com/repos/${REPO}/releases?per_page=20`, {
+          headers: { Accept: "application/vnd.github+json" },
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const releases = (await res.json()).filter((r) => !r.draft);
+        if (!releases.length) throw new Error("No releases");
+
+        const totalDownloads = releases.reduce(
+          (sum, r) => sum + (r.assets || []).reduce((s, a) => s + (a.download_count || 0), 0),
+          0
+        );
+        // Prefer the latest stable release; fall back to the newest pre-release so the page works right away.
+        const latest = releases.find((r) => !r.prerelease) || releases[0];
+        const x64 = (latest.assets || []).find((a) => /^Amplura-x64\.exe$/i.test(a.name));
+        const arm64 = (latest.assets || []).find((a) => /^Amplura-arm64\.exe$/i.test(a.name));
+        const sums = (latest.assets || []).find((a) => /^SHA256SUMS\.txt$/i.test(a.name));
+
+        const date = (latest.published_at || "").slice(0, 10);
+        document.getElementById("releaseBadge").textContent =
+          `${latest.tag_name}${latest.prerelease ? " (pre-release)" : ""} · ${date}`;
+        document.getElementById("statDownloads").textContent = fmtNum(totalDownloads);
+        document.getElementById("statVersion").textContent = latest.tag_name;
+        document.getElementById("releaseNotesLink").href = latest.html_url || `https://github.com/${REPO}/releases`;
+
+        if (x64) {
+          document.getElementById("dlX64").href = x64.browser_download_url;
+          document.getElementById("metaX64").textContent = `Intel / AMD · ${fmtSize(x64.size)}`;
+        }
+        if (arm64) {
+          document.getElementById("dlArm64").href = arm64.browser_download_url;
+          document.getElementById("metaArm64").textContent = `Snapdragon / ARM · ${fmtSize(arm64.size)}`;
+        }
+        if (sums) {
+          document.getElementById("checksumLink").href = sums.browser_download_url;
+          document.getElementById("checksumWrap").style.display = "inline";
+        }
+        if (latest.body && latest.body.trim()) {
+          document.getElementById("releaseNotesSummary").textContent = `What's new in ${latest.tag_name}`;
+          document.getElementById("releaseNotesBody").textContent = latest.body.trim();
+          document.getElementById("releaseNotesBox").style.display = "block";
+        }
+      } catch {
+        document.getElementById("releaseBadge").textContent = "Latest release on GitHub";
+      }
+    }
+
+    (async () => {
+      const arch = await detectArch();
+      const x64Btn = document.getElementById("dlX64");
+      const armBtn = document.getElementById("dlArm64");
+      if (arch === "arm64") {
+        armBtn.classList.add("primary", "recommended");
+        x64Btn.classList.remove("primary", "recommended");
+      } else {
+        x64Btn.classList.add("primary", "recommended");
+        armBtn.classList.remove("primary", "recommended");
+      }
+      loadReleases();
+    })();
+  </script>
+</body>
+</html>
