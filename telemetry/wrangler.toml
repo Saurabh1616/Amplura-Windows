@@ -1,6 +1,6 @@
 name = "amplura-telemetry"
 main = "src/index.ts"
-compatibility_date = "2025-01-01"
+compatibility_date = "2025-12-01"
 
 # Create the D1 database with:
 #   npx wrangler d1 create amplura-telemetry
@@ -8,7 +8,7 @@ compatibility_date = "2025-01-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "amplura-telemetry"
-database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+database_id = "b0d323f1-d3f6-49d9-a993-5e5ecdb07801"
 
 [vars]
 # Optional: restrict admin dashboard CORS origin (e.g. "https://stats.example.com").

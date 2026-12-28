@@ -469,7 +469,11 @@
       status.textContent = "Loading aggregate telemetry…";
 
       try {
-        const res = await fetch(`${base}/stats`, {
+        const latestTag = state.releases[0]?.tag_name || "";
+        const statsUrl = latestTag
+          ? `${base}/stats?latest=${encodeURIComponent(latestTag)}`
+          : `${base}/stats`;
+        const res = await fetch(statsUrl, {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (!res.ok) throw new Error(`HTTP ${res.status} — check URL and ADMIN_TOKEN`);
