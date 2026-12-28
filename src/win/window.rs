@@ -43,8 +43,8 @@ pub enum News {
     Index(Vec<(String, String, String)>),
     Profile(Who, Option<HeadphoneProfile>),
     Check(String),
-    UpdateCheck(Result<Option<ReleaseInfo>, String>),
-    UpdateDownloaded(ReleaseInfo, Result<(PathBuf, PathBuf, String), String>),
+    UpdateCheck(std::result::Result<Option<ReleaseInfo>, String>),
+    UpdateDownloaded(ReleaseInfo, std::result::Result<(PathBuf, PathBuf, String), String>),
 }
 
 /// What has to wait until the state is let go of, as Windows calls back in meanwhile.
@@ -920,7 +920,7 @@ fn after(t: Then) {
                 u.tray(|_| {}, NIM_DELETE);
             });
             match updater::spawn_helper(&target_exe, &staged_exe, &helper_exe, &sha256) {
-                Ok(()) => unsafe { DestroyWindow(w).ok() },
+                Ok(()) => unsafe { DestroyWindow(w).ok(); },
                 Err(e) => {
                     with(|u| {
                         u.app.update_state = updater::UpdateState::Error(e);
