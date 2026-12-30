@@ -468,6 +468,139 @@
       color: var(--dim);
     }
 
+    /* Support */
+    .support-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 18px;
+      align-items: stretch;
+    }
+    .support-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .support-card h3 {
+      margin: 0 0 4px;
+      font-size: 17px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .support-tag {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(56, 193, 114, 0.14);
+      border: 1px solid rgba(56, 193, 114, 0.3);
+      color: #8be7b0;
+    }
+    .support-card p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--dim);
+    }
+    .upi-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 20px;
+    }
+    .qr-frame {
+      flex: 0 0 auto;
+      padding: 10px;
+      border-radius: 14px;
+      background: #ffffff;
+      box-shadow: 0 14px 30px -18px rgba(0, 0, 0, 0.85);
+    }
+    .qr-frame img {
+      width: 156px;
+      height: 156px;
+      display: block;
+    }
+    .upi-details {
+      flex: 1 1 190px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .upi-copy-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 10px 9px 13px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-strong);
+      font-family: var(--mono);
+      font-size: 13.5px;
+      color: var(--text);
+    }
+    .upi-copy-box span { overflow-wrap: anywhere; }
+    .copy-btn {
+      flex: 0 0 auto;
+      cursor: pointer;
+      border: 1px solid var(--border-strong);
+      background: rgba(91, 75, 240, 0.22);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 8px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .copy-btn:hover {
+      background: rgba(91, 75, 240, 0.36);
+      border-color: var(--accent-bright);
+    }
+    .support-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .support-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-hover);
+      color: var(--text);
+      font-size: 13.5px;
+      font-weight: 600;
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .support-btn:hover {
+      transform: translateY(-1px);
+      border-color: var(--accent-bright);
+    }
+    .support-btn.primary {
+      background: linear-gradient(135deg, var(--accent) 0%, #4b3bd6 100%);
+      border-color: rgba(181, 171, 255, 0.35);
+      color: #fff;
+    }
+    .support-note {
+      font-size: 12px;
+      color: var(--dim);
+      margin-top: auto;
+    }
+    .support-note a {
+      text-decoration: underline;
+      text-decoration-color: rgba(154, 161, 184, 0.45);
+      text-underline-offset: 3px;
+    }
+    .support-note a:hover { color: var(--text); }
+
     footer {
       border-top: 1px solid var(--border);
       padding: 28px 0 44px;
@@ -506,6 +639,7 @@
         <a href="#install">Install</a>
         <a href="#screenshots">Screenshots</a>
         <a href="#features">Features</a>
+        <a href="#support">Sponsor</a>
         <a href="https://github.com/Saurabh1616/Amplura-Windows" target="_blank" rel="noopener">GitHub</a>
         <a class="nav-cta" href="#download">Download</a>
       </div>
@@ -726,6 +860,47 @@
           </div>
         </div>
       </section>
+
+      <section id="support">
+        <div class="section-kicker">Support</div>
+        <h2 class="section-title">Support Amplura for Windows</h2>
+        <p class="section-lead">Amplura is free and open source under MIT. If it makes Windows audio easier for you, optional support helps keep updates, earbud drivers, and fixes coming.</p>
+        <div class="support-grid">
+          <div class="support-card">
+            <div>
+              <h3>UPI (India) <span class="support-tag">0% fee</span></h3>
+              <p>Scan with any UPI app or copy the UPI ID below. Every rupee goes directly to the maintainer.</p>
+            </div>
+            <div class="upi-row">
+              <div class="qr-frame">
+                <img src="images/upi-qr.png" width="156" height="156" loading="lazy" alt="UPI QR code to pay dinosaur08@slc">
+              </div>
+              <div class="upi-details">
+                <div class="upi-copy-box">
+                  <span id="upiId">dinosaur08@slc</span>
+                  <button type="button" class="copy-btn" id="copyUpiBtn">Copy</button>
+                </div>
+                <div class="support-actions">
+                  <a class="support-btn primary" href="upi://pay?pa=dinosaur08@slc&amp;pn=Saurabh%20Rajpoot&amp;cu=INR&amp;tn=Support%20Amplura">Open UPI app</a>
+                </div>
+                <p class="support-note">Works with Google Pay, PhonePe, Paytm, BHIM, slice, and any UPI app.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="support-card">
+            <div>
+              <h3>GitHub Sponsors &amp; more</h3>
+              <p>Outside India or prefer using your GitHub account? You can also help by starring the repo, reporting quirks, or supporting the original Mac app.</p>
+            </div>
+            <div class="support-actions">
+              <a class="support-btn primary" href="https://github.com/sponsors/Saurabh1616" target="_blank" rel="noopener">GitHub Sponsors</a>
+              <a class="support-btn" href="https://github.com/Saurabh1616/Amplura-Windows" target="_blank" rel="noopener">Star on GitHub</a>
+            </div>
+            <p class="support-note">Amplura for Windows is an unofficial port of <a href="https://github.com/amarsakore/Amplura" target="_blank" rel="noopener">Amplura for Mac</a> — consider <a href="https://buymeacoffee.com/amarsakore" target="_blank" rel="noopener">supporting amarsakore</a> too.</p>
+          </div>
+        </div>
+      </section>
     </div>
   </main>
 
@@ -736,6 +911,7 @@
         <a href="https://github.com/Saurabh1616/Amplura-Windows" target="_blank" rel="noopener">Source Code</a>
         <a href="https://github.com/Saurabh1616/Amplura-Windows/releases" target="_blank" rel="noopener">Releases</a>
         <a href="https://github.com/Saurabh1616/Amplura-Windows/issues" target="_blank" rel="noopener">Report an Issue</a>
+        <a href="#support">Sponsor</a>
       </div>
     </div>
   </footer>
@@ -819,6 +995,32 @@
       }
       loadReleases();
     })();
+
+    const copyBtn = document.getElementById("copyUpiBtn");
+    if (copyBtn) {
+      copyBtn.addEventListener("click", async () => {
+        const upi = document.getElementById("upiId").textContent.trim();
+        let copied = false;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(upi);
+            copied = true;
+          }
+        } catch {}
+        if (!copied) {
+          const ta = document.createElement("textarea");
+          ta.value = upi;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          try { copied = document.execCommand("copy"); } catch {}
+          document.body.removeChild(ta);
+        }
+        copyBtn.textContent = copied ? "Copied!" : "Copy failed";
+        setTimeout(() => { copyBtn.textContent = "Copy"; }, 1800);
+      });
+    }
   </script>
 </body>
 </html>

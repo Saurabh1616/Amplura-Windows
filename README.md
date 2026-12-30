@@ -11,6 +11,7 @@ From one icon in the notification area. Free and open source.</p>
 <a href="https://github.com/Saurabh1616/Amplura-Windows/releases/latest"><img src="https://img.shields.io/github/v/release/Saurabh1616/Amplura-Windows?color=5b4bf0" alt="Latest release"></a>
 <a href="https://github.com/Saurabh1616/Amplura-Windows/releases"><img src="https://img.shields.io/github/downloads/Saurabh1616/Amplura-Windows/total?color=5b4bf0" alt="Total downloads"></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-5b4bf0" alt="MIT licence"></a>
+<a href="#support-development"><img src="https://img.shields.io/badge/Sponsor-UPI%20%7C%20GitHub-ea4aaa?logo=githubsponsors&logoColor=white" alt="Sponsor via UPI or GitHub Sponsors"></a>
 </p>
 
 <p align="center">
@@ -18,7 +19,7 @@ From one icon in the notification area. Free and open source.</p>
 <a href="https://github.com/Saurabh1616/Amplura-Windows/releases/latest/download/Amplura-x64.exe"><b>Download x64</b></a> ·
 <a href="https://github.com/Saurabh1616/Amplura-Windows/releases/latest/download/Amplura-arm64.exe"><b>Download ARM64</b></a> ·
 <a href="#install">Install</a> · <a href="#what-it-does">Features</a> · <a href="#effects-need-a-spare-output">Effects</a> ·
-<a href="#earbuds">Earbuds</a> · <a href="#build-it">Build</a> · <a href="#credits">Credits</a>
+<a href="#earbuds">Earbuds</a> · <a href="#build-it">Build</a> · <a href="#support-development">Sponsor</a> · <a href="#credits">Credits</a>
 </p>
 
 <p align="center">
@@ -190,6 +191,15 @@ Windows' Settings do. If Microsoft changes them, choosing outputs stops working 
 
 Settings are in `%APPDATA%\Amplura`. To remove Amplura, choose *Settings › Advanced › Reset*, switch off *Open at startup*,
 quit it, and delete the exe and that folder. Links leave the registry key `HKEY_CURRENT_USER\Software\Classes\amplura`.
+
+## Support development
+
+Amplura for Windows is free and open source. If you find it useful, you can support ongoing development directly:
+
+- **UPI (India · 0% fee):** `dinosaur08@slc` — or scan the QR below (also on the [support section](https://saurabh1616.github.io/Amplura-Windows/#support) with one-tap copy and mobile app link)
+- **GitHub:** use the **Sponsor** button at the top of this repository
+
+<p align="center"><img src="docs/images/upi-qr.png" width="160" alt="UPI QR code for dinosaur08@slc"></p>
 
 ## Credits
 
