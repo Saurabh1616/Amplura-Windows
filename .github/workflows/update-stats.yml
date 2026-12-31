@@ -1,0 +1,120 @@
+name: Update Download Stats
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  release:
+    types: [published, edited, deleted]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-stats
+  cancel-in-progress: false
+
+jobs:
+  update-stats:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Fetch release stats from GitHub API
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          node - <<'EOF'
+          const fs = require("fs");
+          const path = "docs/stats.json";
+
+          async function fetchAllReleases(repo, token) {
+            const all = [];
+            let url = `https://api.github.com/repos/${repo}/releases?per_page=100`;
+            for (let page = 0; page < 10 && url; page++) {
+              const res = await fetch(url, {
+                headers: {
+                  Accept: "application/vnd.github+json",
+                  Authorization: `Bearer ${token}`,
+                  "User-Agent": "amplura-stats-updater",
+                },
+              });
+              if (!res.ok) {
+                throw new Error(`GitHub API HTTP ${res.status}: ${await res.text()}`);
+              }
+              const batch = await res.json();
+              if (!Array.isArray(batch)) break;
+              all.push(...batch);
+              const link = res.headers.get("link") || "";
+              const next = link.match(/<([^>]+)>;\s*rel="next"/);
+              url = next ? next[1] : null;
+            }
+            return all;
+          }
+
+          (async () => {
+            const all = await fetchAllReleases(process.env.REPO, process.env.GH_TOKEN);
+            const releases = all.filter((r) => !r.draft);
+            if (!releases.length) {
+              console.log("No published releases found; skipping update.");
+              return;
+            }
+
+            const totalDownloads = releases.reduce(
+              (sum, r) => sum + (r.assets || []).reduce((s, a) => s + (a.download_count || 0), 0),
+              0
+            );
+            const latest = releases.find((r) => !r.prerelease) || releases[0];
+            const pick = (re) => {
+              const a = (latest.assets || []).find((x) => re.test(x.name));
+              return a ? { name: a.name, size: a.size, browser_download_url: a.browser_download_url } : null;
+            };
+
+            const nextData = {
+              generated_at: new Date().toISOString(),
+              total_downloads: totalDownloads,
+              release_count: releases.length,
+              latest: {
+                tag_name: latest.tag_name,
+                prerelease: !!latest.prerelease,
+                published_at: latest.published_at || "",
+                html_url: latest.html_url || "",
+                body: (latest.body || "").trim(),
+                x64: pick(/^Amplura-x64\.exe$/i),
+                arm64: pick(/^Amplura-arm64\.exe$/i),
+                sums: pick(/^SHA256SUMS\.txt$/i),
+              },
+            };
+
+            if (fs.existsSync(path)) {
+              const prev = JSON.parse(fs.readFileSync(path, "utf8"));
+              const { generated_at: _p, ...prevCore } = prev;
+              const { generated_at: _n, ...nextCore } = nextData;
+              if (JSON.stringify(prevCore) === JSON.stringify(nextCore)) {
+                console.log("Stats unchanged; no commit needed.");
+                return;
+              }
+            }
+
+            fs.writeFileSync(path, JSON.stringify(nextData, null, 2) + "\n");
+            console.log(`Updated ${path}: ${totalDownloads} downloads across ${releases.length} releases (${latest.tag_name})`);
+          })().catch((err) => {
+            console.error(err);
+            process.exit(1);
+          });
+          EOF
+
+      - name: Commit updated stats.json if changed
+        run: |
+          if git diff --quiet -- docs/stats.json; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/stats.json
+          git commit -m "Update download stats snapshot"
+          git push

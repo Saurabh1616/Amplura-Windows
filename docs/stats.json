@@ -1,0 +1,23 @@
+{
+  "generated_at": "2026-12-31T06:25:24.558Z",
+  "total_downloads": 236,
+  "release_count": 3,
+  "latest": {
+    "tag_name": "v0.1.2",
+    "prerelease": false,
+    "published_at": "2026-12-26T19:54:25Z",
+    "html_url": "https://github.com/Saurabh1616/Amplura-Windows/releases/tag/v0.1.2",
+    "body": "- **Updating is easy now:** open the new exe, and it replaces the Amplura that's running, with all your settings. Before, it only brought up the old one, so an update seemed to change nothing.\r\n- **Dark mode is black.**\r\n- From 0.1.1: a minimize button, a cleaner look with cards and your Windows accent colour, and shorter names\r\n\r\n**Download:** `Amplura-x64.exe` for Intel and AMD PCs, `Amplura-arm64.exe` for ARM. The files appear here about five minutes after publishing.\r\n\r\nNeeds Windows 10 version 2004 or later, or Windows 11. The exe isn't signed, so Windows may warn you: choose *More info › Run anyway*. Earbud controls haven't been tested with real earbuds yet.\r\n\r\nAn unofficial port of [Amplura for Mac](https://github.com/amarsakore/Amplura) by amarsakore.",
+    "x64": {
+      "name": "Amplura-x64.exe",
+      "size": 1571328,
+      "browser_download_url": "https://github.com/Saurabh1616/Amplura-Windows/releases/download/v0.1.2/Amplura-x64.exe"
+    },
+    "arm64": {
+      "name": "Amplura-arm64.exe",
+      "size": 1335808,
+      "browser_download_url": "https://github.com/Saurabh1616/Amplura-Windows/releases/download/v0.1.2/Amplura-arm64.exe"
+    },
+    "sums": null
+  }
+}

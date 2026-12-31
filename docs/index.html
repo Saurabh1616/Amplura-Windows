@@ -918,8 +918,128 @@
 
   <script>
     const REPO = "Saurabh1616/Amplura-Windows";
+    const STATS_CACHE_KEY = "amplura_release_stats_v1";
+    const API_TTL_MS = 15 * 60 * 1000;
     const fmtSize = (b) => b >= 1048576 ? (b / 1048576).toFixed(2) + " MB" : (b / 1024).toFixed(0) + " KB";
     const fmtNum = (n) => Number(n || 0).toLocaleString();
+
+    function normalizeReleases(rawReleases) {
+      const releases = (Array.isArray(rawReleases) ? rawReleases : []).filter((r) => !r.draft);
+      if (!releases.length) return null;
+      const totalDownloads = releases.reduce(
+        (sum, r) => sum + (r.assets || []).reduce((s, a) => s + (a.download_count || 0), 0),
+        0
+      );
+      // Prefer the latest stable release; fall back to the newest pre-release so the page works right away.
+      const latest = releases.find((r) => !r.prerelease) || releases[0];
+      const pick = (re) => {
+        const a = (latest.assets || []).find((x) => re.test(x.name));
+        return a ? { name: a.name, size: a.size, browser_download_url: a.browser_download_url } : null;
+      };
+      return {
+        generated_at: new Date().toISOString(),
+        total_downloads: totalDownloads,
+        release_count: releases.length,
+        latest: {
+          tag_name: latest.tag_name,
+          prerelease: !!latest.prerelease,
+          published_at: latest.published_at || "",
+          html_url: latest.html_url || `https://github.com/${REPO}/releases`,
+          body: (latest.body || "").trim(),
+          x64: pick(/^Amplura-x64\.exe$/i),
+          arm64: pick(/^Amplura-arm64\.exe$/i),
+          sums: pick(/^SHA256SUMS\.txt$/i),
+        },
+      };
+    }
+
+    function readCache() {
+      try {
+        const raw = localStorage.getItem(STATS_CACHE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === "object" ? parsed : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function writeCache(patch) {
+      try {
+        const next = { ...(readCache() || {}), ...patch };
+        localStorage.setItem(STATS_CACHE_KEY, JSON.stringify(next));
+      } catch {}
+    }
+
+    function isValidStats(data) {
+      return !!(data && data.latest && data.latest.tag_name && typeof data.total_downloads === "number");
+    }
+
+    function applyStats(data) {
+      if (!isValidStats(data)) return false;
+      const latest = data.latest;
+      const date = (latest.published_at || "").slice(0, 10);
+      document.getElementById("releaseBadge").textContent =
+        `${latest.tag_name}${latest.prerelease ? " (pre-release)" : ""}${date ? " · " + date : ""}`;
+      document.getElementById("statDownloads").textContent = fmtNum(data.total_downloads);
+      document.getElementById("statVersion").textContent = latest.tag_name;
+      document.getElementById("releaseNotesLink").href = latest.html_url || `https://github.com/${REPO}/releases`;
+
+      if (latest.x64?.browser_download_url) {
+        document.getElementById("dlX64").href = latest.x64.browser_download_url;
+        if (latest.x64.size) {
+          document.getElementById("metaX64").textContent = `Intel / AMD · ${fmtSize(latest.x64.size)}`;
+        }
+      }
+      if (latest.arm64?.browser_download_url) {
+        document.getElementById("dlArm64").href = latest.arm64.browser_download_url;
+        if (latest.arm64.size) {
+          document.getElementById("metaArm64").textContent = `Snapdragon / ARM · ${fmtSize(latest.arm64.size)}`;
+        }
+      }
+      if (latest.sums?.browser_download_url) {
+        document.getElementById("checksumLink").href = latest.sums.browser_download_url;
+        document.getElementById("checksumWrap").style.display = "inline";
+      }
+      if (latest.body && latest.body.trim()) {
+        document.getElementById("releaseNotesSummary").textContent = `What's new in ${latest.tag_name}`;
+        document.getElementById("releaseNotesBody").textContent = latest.body.trim();
+        document.getElementById("releaseNotesBox").style.display = "block";
+      }
+      return true;
+    }
+
+    function pickBestStats(a, b) {
+      if (!isValidStats(a)) return isValidStats(b) ? b : null;
+      if (!isValidStats(b)) return a;
+      const tA = Date.parse(a.latest.published_at || 0) || 0;
+      const tB = Date.parse(b.latest.published_at || 0) || 0;
+      if (tA !== tB) return tA > tB ? a : b;
+      if (a.total_downloads !== b.total_downloads) {
+        return a.total_downloads > b.total_downloads ? a : b;
+      }
+      const gA = Date.parse(a.generated_at || 0) || 0;
+      const gB = Date.parse(b.generated_at || 0) || 0;
+      return gA >= gB ? a : b;
+    }
+
+    async function fetchAllReleasesFromApi() {
+      const all = [];
+      let url = `https://api.github.com/repos/${REPO}/releases?per_page=100`;
+      for (let page = 0; page < 5 && url; page++) {
+        const res = await fetch(url, {
+          headers: { Accept: "application/vnd.github+json" },
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const batch = await res.json();
+        if (!Array.isArray(batch)) throw new Error("Unexpected response");
+        all.push(...batch);
+        const link = res.headers.get("link") || "";
+        const next = link.match(/<([^>]+)>;\s*rel="next"/);
+        url = next ? next[1] : null;
+      }
+      return all;
+    }
 
     async function detectArch() {
       try {
@@ -935,49 +1055,43 @@
     }
 
     async function loadReleases() {
+      const cache = readCache();
+      let current = isValidStats(cache?.stats) ? cache.stats : null;
+      let rendered = current ? applyStats(current) : false;
+
+      // 1. Load static snapshot from GitHub Pages (zero API rate limit, CDN-cached).
       try {
-        const res = await fetch(`https://api.github.com/repos/${REPO}/releases?per_page=20`, {
-          headers: { Accept: "application/vnd.github+json" },
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const releases = (await res.json()).filter((r) => !r.draft);
-        if (!releases.length) throw new Error("No releases");
+        const res = await fetch(`./stats.json?v=${Math.floor(Date.now() / 60000)}`, { cache: "no-store" });
+        if (res.ok) {
+          const snapshot = await res.json();
+          const best = pickBestStats(current, snapshot);
+          if (best) {
+            current = best;
+            rendered = applyStats(current) || rendered;
+          }
+        }
+      } catch {}
 
-        const totalDownloads = releases.reduce(
-          (sum, r) => sum + (r.assets || []).reduce((s, a) => s + (a.download_count || 0), 0),
-          0
-        );
-        // Prefer the latest stable release; fall back to the newest pre-release so the page works right away.
-        const latest = releases.find((r) => !r.prerelease) || releases[0];
-        const x64 = (latest.assets || []).find((a) => /^Amplura-x64\.exe$/i.test(a.name));
-        const arm64 = (latest.assets || []).find((a) => /^Amplura-arm64\.exe$/i.test(a.name));
-        const sums = (latest.assets || []).find((a) => /^SHA256SUMS\.txt$/i.test(a.name));
+      // 2. Refresh live from GitHub API at most once every 15 minutes per browser.
+      const now = Date.now();
+      const lastChecked = Number(cache?.api_checked_at || 0);
+      if (now - lastChecked >= API_TTL_MS || !rendered) {
+        try {
+          const live = normalizeReleases(await fetchAllReleasesFromApi());
+          if (live) {
+            current = pickBestStats(current, live) || live;
+            rendered = applyStats(current) || rendered;
+            writeCache({ stats: current, api_checked_at: now });
+          } else {
+            writeCache({ api_checked_at: now });
+          }
+        } catch {
+          // Back off on 403 rate limits or offline errors while keeping cached/snapshot stats visible.
+          writeCache({ stats: current, api_checked_at: now });
+        }
+      }
 
-        const date = (latest.published_at || "").slice(0, 10);
-        document.getElementById("releaseBadge").textContent =
-          `${latest.tag_name}${latest.prerelease ? " (pre-release)" : ""} · ${date}`;
-        document.getElementById("statDownloads").textContent = fmtNum(totalDownloads);
-        document.getElementById("statVersion").textContent = latest.tag_name;
-        document.getElementById("releaseNotesLink").href = latest.html_url || `https://github.com/${REPO}/releases`;
-
-        if (x64) {
-          document.getElementById("dlX64").href = x64.browser_download_url;
-          document.getElementById("metaX64").textContent = `Intel / AMD · ${fmtSize(x64.size)}`;
-        }
-        if (arm64) {
-          document.getElementById("dlArm64").href = arm64.browser_download_url;
-          document.getElementById("metaArm64").textContent = `Snapdragon / ARM · ${fmtSize(arm64.size)}`;
-        }
-        if (sums) {
-          document.getElementById("checksumLink").href = sums.browser_download_url;
-          document.getElementById("checksumWrap").style.display = "inline";
-        }
-        if (latest.body && latest.body.trim()) {
-          document.getElementById("releaseNotesSummary").textContent = `What's new in ${latest.tag_name}`;
-          document.getElementById("releaseNotesBody").textContent = latest.body.trim();
-          document.getElementById("releaseNotesBox").style.display = "block";
-        }
-      } catch {
+      if (!rendered) {
         document.getElementById("releaseBadge").textContent = "Latest release on GitHub";
       }
     }
